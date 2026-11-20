@@ -34,6 +34,13 @@ h1 { font-size: 1.6rem; margin: .5rem 0 1rem; }
 #menu details > div { position: absolute; z-index: 1; top: 100%; left: 16px; right: 16px;
   display: flex; flex-direction: column; padding: .25rem; background: var(--surface);
   border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 12px rgb(0 0 0 / .15); }
+/* Section tabs (site.js adds them under the menu on pages in a dropdown). */
+#tabs { display: flex; flex-wrap: wrap; gap: 0 1.25rem; padding: 0 16px; border-bottom: 1px solid var(--border); }
+#tabs a { padding: .5rem 0; margin-bottom: -1px; color: var(--muted); text-decoration: none;
+  border-bottom: 2px solid transparent; }
+#tabs a:hover { color: var(--text); }
+#tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+
 @media (min-width: 40rem) {
   #menu details { position: relative; }
   #menu details > div { left: 0; right: auto; min-width: 12rem; margin-top: .25rem; }

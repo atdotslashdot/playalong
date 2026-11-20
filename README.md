@@ -19,8 +19,12 @@ pages/form/      an example page that uses settings.js
 2. Add a line for it to the list in `site.js`.
 
 To group pages under a dropdown, give a menu entry `items` instead of a
-`path` (one level only; see `site.js`). A page can appear in the menu more than
-once, and a menu link can open a page with settings already chosen:
+`path` (one level only; see `site.js`). On a page in a dropdown, that
+dropdown's pages also appear as tabs under the menu, so moving between them
+takes one click. A page can appear in the menu more than once: it's shown
+under the place you clicked to get there, or the first place it appears if
+you arrived another way. A menu link can also open a page with settings
+already chosen:
 `path: 'pages/form/?key=F'`.
 
 ## Sharing code between pages

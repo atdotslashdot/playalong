@@ -29,7 +29,7 @@
 //   <input type="hidden" name="...">; check that its value makes sense in check().
 
 export function rememberSettings(form, {onChange = () => {}, check = () => {}} = {}) {
-  const names = [...new Set([...form.elements].map(control => control.name).filter(Boolean))];
+  const names = [...new Set([...form.elements].filter(isSetting).map(control => control.name))];
   const defaults = read(form, names);
   const storageKey = 'settings:' + location.pathname.replace(/index\.html$/, '');
 
@@ -63,16 +63,32 @@ export function rememberSettings(form, {onChange = () => {}, check = () => {}} =
   return update;
 }
 
+// A named control that holds a value (not a button or a fieldset).
+const NOT_SETTINGS = ['button', 'submit', 'reset', 'image', 'file', 'fieldset', 'output'];
+const isSetting = control => control.name && !NOT_SETTINGS.includes(control.type);
+
 // {name: [values]} for every setting. A list, because a group of checkboxes
-// can have several values.
+// can have several values. Disabled (greyed-out) controls are included, so
+// their settings aren't lost.
 function read(form, names) {
-  const data = new FormData(form);
-  return Object.fromEntries(names.map(name => [name, data.getAll(name)]));
+  const values = Object.fromEntries(names.map(name => [name, []]));
+  for (const control of form.elements) {
+    if (!isSetting(control)) continue;
+    const list = values[control.name];
+    if (control.type === 'checkbox' || control.type === 'radio') {
+      if (control.checked) list.push(control.value);
+    } else if (control.type === 'select-multiple') {
+      list.push(...[...control.selectedOptions].map(option => option.value));
+    } else {
+      list.push(control.value);
+    }
+  }
+  return values;
 }
 
 function write(form, params) {
   for (const control of form.elements) {
-    if (!control.name || !params.has(control.name)) continue;
+    if (!isSetting(control) || !params.has(control.name)) continue;
     const values = params.getAll(control.name);
     if (control.type === 'checkbox' || control.type === 'radio') {
       control.checked = values.includes(control.value);
