@@ -1,0 +1,38 @@
+/* style.css — styles shared by every page: colours (light and dark mode),
+   the menu and forms. A page can add its own styles in its own folder. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f6f6f4; --surface: #ffffff; --text: #1d1d1b; --muted: #5d5d58;
+  --border: #cfcfca; --accent: #1f5fa8; --accent-soft: #e3edf9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161716; --surface: #202220; --text: #ececea; --muted: #a6a6a0;
+    --border: #3d3f3c; --accent: #7fb2ec; --accent-soft: #23344a;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 60rem; margin: 0 auto; padding: 16px; }
+a { color: var(--accent); }
+h1 { font-size: 1.6rem; margin: .5rem 0 1rem; }
+
+/* The menu (filled in by site.js). */
+#menu { display: flex; flex-wrap: wrap; gap: .25rem; padding: .75rem 16px;
+  background: var(--surface); border-bottom: 1px solid var(--border); }
+#menu a { padding: .3rem .6rem; border-radius: 6px; text-decoration: none; }
+#menu a[aria-current="page"] { background: var(--accent-soft); font-weight: 600; }
+
+/* Forms: labelled controls in a grid that wraps on narrow screens. */
+button, input, select, textarea { font: inherit; color: inherit; max-width: 100%; }
+button, input, select, textarea { padding: .3rem .5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+input[type="checkbox"], input[type="radio"], input[type="range"] { padding: 0; }
+button { cursor: pointer; }
+form { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem 1rem; margin: 0 0 1rem; }
+form label, form fieldset { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+form fieldset { margin: 0; padding: 0; border: 0; }
+form .inline { flex-direction: row; align-items: center; gap: .4rem; }
+
+.panel { padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }

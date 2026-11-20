@@ -1,11 +1,26 @@
-// The site manifest. Adding a page: create pages/<id>/index.html + main.js and
-// add a line here. Removing one: delete its folder and its line.
-// path is relative to the site root; menu: false keeps a page out of the menu.
-
-export const site = {title: 'applib'};
+// site.js — the list of pages, and the menu built from it.
+//
+// Every page loads this file, and it fills the page's <nav id="menu"> with a
+// link to each page. To add a page, make a folder in pages/ and add a line
+// below. To remove one, delete its folder and its line.
 
 export const pages = [
-  {id: 'home', title: 'Home', path: './'},
-  {id: 'demo-form', title: 'Form demo', path: 'pages/demo-form/', summary: 'Every field type, bound to remembered settings.'},
-  {id: 'demo-second', title: 'Transposer', path: 'pages/demo-second/', summary: 'A second page sharing code through shared/.'},
+  {title: 'Home', path: ''},
+  {title: 'Hello', path: 'pages/hello/'},
+  {title: 'Form', path: 'pages/form/'},
 ];
+
+// The site's root folder, worked out from where this file is, so the site
+// works at any address (for example example.com/tools/myapp/).
+const root = new URL('./', import.meta.url);
+
+const menu = document.getElementById('menu');
+if (menu) {
+  for (const page of pages) {
+    const link = document.createElement('a');
+    link.href = new URL(page.path, root).href;
+    link.textContent = page.title;
+    if (link.pathname === location.pathname.replace(/index\.html$/, '')) link.setAttribute('aria-current', 'page');
+    menu.append(link);
+  }
+}

@@ -4,23 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>applib</title>
-  <link rel="stylesheet" href="lib/base.css">
-  <script type="module">
-    import {pages} from './site.js';
-    import {renderNav, href} from './lib/nav.js';
-    import {h} from './lib/dom.js';
-    renderNav();
-    document.getElementById('pages').replaceChildren(...pages.filter(page => page.id !== 'home').map(page =>
-      h('li', {}, h('a', {href: href(page.id)}, page.title), page.summary ? ' — ' + page.summary : '')));
-  </script>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="site.js"></script>
 </head>
 <body>
-  <nav data-site-nav aria-label="Site"></nav>
+  <nav id="menu"></nav>
   <main>
     <h1>applib</h1>
-    <p>A starter for multi-page apps in plain JavaScript. Each page is its own
-      folder; its settings are remembered, and <em>Copy snapshot link</em> shares them.</p>
-    <ul id="pages"></ul>
+    <p>A starting point for a multi-page site in plain JavaScript. Each page is a
+      folder in <code>pages/</code>; the menu above comes from <code>site.js</code>.</p>
   </main>
 </body>
 </html>

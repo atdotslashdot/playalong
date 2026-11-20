@@ -1,0 +1,14 @@
+# .htaccess — optional Apache settings. Everything is commented out because
+# this server doesn't allow these lines in .htaccess ("not allowed here").
+#
+# To make browsers always pick up edited scripts and styles, ask for
+# "AllowOverride FileInfo" on this folder (and mod_headers), then remove the #
+# from the lines below. Or put the same lines in the Apache site config.
+#
+# <IfModule mod_headers.c>
+#   <FilesMatch "\.(html|js|css)$">
+#     Header set Cache-Control "no-cache"
+#   </FilesMatch>
+# </IfModule>
+#
+# Until then, after an edit, reload with Ctrl+Shift+R if you see an old version.

@@ -1,6 +1,0 @@
-{
-  "name": "applib",
-  "private": true,
-  "type": "module",
-  "description": "No dependencies: this only tells Node that lib/*.js are ES modules, for the tests."
-}
