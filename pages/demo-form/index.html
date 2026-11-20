@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Form demo · applib</title>
+  <link rel="stylesheet" href="../../lib/base.css">
+  <link rel="stylesheet" href="page.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <nav data-site-nav aria-label="Site"></nav>
+  <main>
+    <h1>Form demo</h1>
+    <div data-page-toolbar></div>
+    <form class="settings" id="settings">
+      <label>Key <select name="key" id="key"></select></label>
+      <label>Lowest fret <input name="low" type="number" min="0" max="24" step="1" required></label>
+      <label>Highest fret <input name="high" type="number" min="0" max="24" step="1" required></label>
+      <fieldset>
+        <legend>Size</legend>
+        <div class="choices">
+          <label class="inline"><input type="radio" name="size" value="small"> Small</label>
+          <label class="inline"><input type="radio" name="size" value="medium"> Medium</label>
+          <label class="inline"><input type="radio" name="size" value="large"> Large</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Colours</legend>
+        <div class="choices">
+          <label class="inline"><input type="checkbox" name="colours" value="red"> Red</label>
+          <label class="inline"><input type="checkbox" name="colours" value="green"> Green</label>
+          <label class="inline"><input type="checkbox" name="colours" value="blue"> Blue</label>
+        </div>
+      </fieldset>
+      <label class="inline"><input type="checkbox" name="marks"> Show fret numbers</label>
+      <label>Label <input name="label" type="text" maxlength="40"></label>
+    </form>
+    <section class="panel" aria-live="polite">
+      <p id="summary"></p>
+      <div id="frets" class="frets"></div>
+      <p><a id="transpose-link">Open this key in the Transposer</a></p>
+    </section>
+  </main>
+</body>
+</html>

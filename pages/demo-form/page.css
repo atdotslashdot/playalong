@@ -1,0 +1,5 @@
+.frets { display: flex; flex-wrap: wrap; gap: 4px; }
+.fret { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 4px;
+  background: color-mix(in srgb, var(--colour) 35%, var(--surface)); border: 1px solid var(--border); font-size: .85rem; }
+.frets[data-size="small"] .fret { width: 1.6rem; height: 1.6rem; font-size: .7rem; }
+.frets[data-size="large"] .fret { width: 3rem; height: 3rem; font-size: 1rem; }
