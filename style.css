@@ -24,6 +24,7 @@ h1 { font-size: 1.6rem; margin: .5rem 0 1rem; }
   background: var(--surface); border-bottom: 1px solid var(--border); }
 #menu a { padding: .3rem .6rem; border-radius: 6px; text-decoration: none; }
 #menu a[aria-current="page"] { background: var(--accent-soft); font-weight: 600; }
+#menu a.site-title { padding-left: 0; margin-right: .75rem; font-weight: 700; color: var(--text); background: none; }
 
 /* Forms: labelled controls in a grid that wraps on narrow screens. */
 button, input, select, textarea { font: inherit; color: inherit; max-width: 100%; }

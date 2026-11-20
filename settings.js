@@ -14,8 +14,21 @@
 //
 // A value from the address or from storage that the form doesn't allow is
 // ignored, and that control keeps its default.
+//
+//   const update = rememberSettings(form, {onChange, check});
+//
+// onChange()   runs after every change (and once at the start): show the result.
+// check(form)  optional; runs before each save, for rules between settings
+//              (e.g. swap "lowest" and "highest" if they're the wrong way round).
+// update()     call it after your own code changes a control, to save and show it.
+//
+// Notes:
+// - Call it after adding any <option>s that your code builds.
+// - A control outside the <form> can still belong to it: give it form="<form id>".
+// - Something that isn't a normal control can be kept in
+//   <input type="hidden" name="...">; check that its value makes sense in check().
 
-export function rememberSettings(form, onChange = () => {}) {
+export function rememberSettings(form, {onChange = () => {}, check = () => {}} = {}) {
   const names = [...new Set([...form.elements].map(control => control.name).filter(Boolean))];
   const defaults = read(form, names);
   const storageKey = 'settings:' + location.pathname.replace(/index\.html$/, '');
@@ -26,6 +39,7 @@ export function rememberSettings(form, onChange = () => {}) {
   write(form, new URLSearchParams(saved));
 
   function update() {
+    check(form);
     const current = read(form, names);
     const changed = new URLSearchParams();
     for (const name of names) {
@@ -39,10 +53,14 @@ export function rememberSettings(form, onChange = () => {}) {
     onChange();
   }
 
-  form.addEventListener('input', update);
+  // Listen on the whole document so controls joined with form="..." count too.
+  const ours = event => { if (event.target.form === form) update(); };
+  document.addEventListener('input', ours);
+  document.addEventListener('change', ours);
   form.addEventListener('reset', () => setTimeout(update));   // after the browser resets the form
   form.addEventListener('submit', event => event.preventDefault());
   update();
+  return update;
 }
 
 // {name: [values]} for every setting. A list, because a group of checkboxes
