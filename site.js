@@ -4,12 +4,18 @@
 // site name (a link to the home page) and a link to each page. To add a page,
 // make a folder in pages/ and add a line below. To remove one, delete its
 // folder and its line.
+//
+// An entry with items instead of a path is a dropdown of those pages (one
+// level only). A page can be listed in more than one place.
 
 export const title = 'applib';
 
 export const pages = [
   {title: 'Hello', path: 'pages/hello/'},
-  {title: 'Form', path: 'pages/form/'},
+  {title: 'Examples', items: [
+    {title: 'Form', path: 'pages/form/'},
+    {title: 'Hello', path: 'pages/hello/'},
+  ]},
 ];
 
 // The site's root folder, worked out from where this file is, so the site
@@ -24,9 +30,26 @@ function link(text, path) {
   return a;
 }
 
+function dropdown(entry) {
+  const group = document.createElement('details');
+  group.setAttribute('name', 'menu');   // only one dropdown open at a time
+  const button = document.createElement('summary');
+  button.textContent = entry.title;
+  const list = document.createElement('div');
+  list.append(...entry.items.map(item => link(item.title, item.path)));
+  if (list.querySelector('[aria-current]')) group.className = 'current';
+  group.append(button, list);
+  return group;
+}
+
 const menu = document.getElementById('menu');
 if (menu) {
   const home = link(title, '');   // put an <img> in here for a logo
   home.className = 'site-title';
-  menu.append(home, ...pages.map(page => link(page.title, page.path)));
+  menu.append(home, ...pages.map(entry => entry.items ? dropdown(entry) : link(entry.title, entry.path)));
+
+  // Clicking anywhere else closes an open dropdown.
+  document.addEventListener('click', event => {
+    for (const group of menu.querySelectorAll('details[open]')) if (!group.contains(event.target)) group.open = false;
+  });
 }

@@ -19,8 +19,10 @@ html/            link to the live site folder (not in git; files are copied ther
 1. Copy `pages/hello/` to `pages/<name>/` and edit it.
 2. Add a line for it to the list in `site.js`.
 
-A page can appear in the menu more than once (add two lines), and a menu link
-can open a page with settings already chosen: `path: 'pages/form/?key=F'`.
+To group pages under a dropdown, give a menu entry `items` instead of a
+`path` (one level only; see `site.js`). A page can appear in the menu more than
+once, and a menu link can open a page with settings already chosen:
+`path: 'pages/form/?key=F'`.
 
 ## Sharing code between pages
 

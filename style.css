@@ -20,11 +20,24 @@ a { color: var(--accent); }
 h1 { font-size: 1.6rem; margin: .5rem 0 1rem; }
 
 /* The menu (filled in by site.js). */
-#menu { display: flex; flex-wrap: wrap; gap: .25rem; padding: .75rem 16px;
+#menu { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; padding: .75rem 16px;
   background: var(--surface); border-bottom: 1px solid var(--border); }
-#menu a { padding: .3rem .6rem; border-radius: 6px; text-decoration: none; }
-#menu a[aria-current="page"] { background: var(--accent-soft); font-weight: 600; }
+#menu a, #menu summary { display: block; padding: .3rem .6rem; border-radius: 6px; text-decoration: none; }
+#menu a[aria-current="page"], #menu .current > summary { background: var(--accent-soft); font-weight: 600; }
 #menu a.site-title { padding-left: 0; margin-right: .75rem; font-weight: 700; color: var(--text); background: none; }
+
+/* Dropdowns: the button, then the list of pages below it. On a phone the
+   list spans the menu's width, so it never runs off the screen. */
+#menu summary { color: var(--accent); cursor: pointer; list-style: none; }
+#menu summary::-webkit-details-marker { display: none; }
+#menu summary::after { content: " ▾"; }
+#menu details > div { position: absolute; z-index: 1; top: 100%; left: 16px; right: 16px;
+  display: flex; flex-direction: column; padding: .25rem; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 12px rgb(0 0 0 / .15); }
+@media (min-width: 40rem) {
+  #menu details { position: relative; }
+  #menu details > div { left: 0; right: auto; min-width: 12rem; margin-top: .25rem; }
+}
 
 /* Forms: labelled controls in a grid that wraps on narrow screens. */
 button, input, select, textarea { font: inherit; color: inherit; max-width: 100%; }
