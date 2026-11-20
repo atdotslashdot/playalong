@@ -11,7 +11,6 @@ settings.js      optional: remembers a page's form settings (see the top of the 
 shared/          code used by more than one page
 pages/hello/     an example page: index.html + main.js
 pages/form/      an example page that uses settings.js
-html/            link to the live site folder (not in git; files are copied there, never deleted)
 ```
 
 ## Adding a page
@@ -36,8 +35,9 @@ location, so it works from every page:
 
 ## Browser caching
 
-So that browsers always pick up edited files (no `?v=1` strings needed), the
-Apache site config sends `Cache-Control: no-cache` for this folder:
+So that browsers always pick up edited files (no `?v=1` strings needed), have
+the web server send `Cache-Control: no-cache` for the site's files. On Apache
+(with `mod_headers`), in the site config:
 
 ```apache
 <Directory "/path/to/applib">
@@ -47,5 +47,5 @@ Apache site config sends `Cache-Control: no-cache` for this folder:
 </Directory>
 ```
 
-This needs `mod_headers` (`sudo a2enmod headers`). It goes in the site config
-rather than `.htaccess`, because this server doesn't allow `Header` there.
+The inner `<FilesMatch>` block can also go in a `.htaccess` file, if the server
+allows `AllowOverride FileInfo` there.
