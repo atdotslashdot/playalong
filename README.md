@@ -54,6 +54,7 @@ site's files:
    | `file`       | the recording, relative to the playlist file. If there's no file, the tune is greyed out and skipped. |
    | `order`      | optional, old style: `2_05` = set 2, tune 5. Lists page → "Bring in old order numbers" turns these into a gig list. |
    | `bpm`        | the recording's tempo |
+   | `bpm_estimated` | optional: `true` if `bpm` was worked out from the recording and not checked by ear (shown as ≈; tapping or typing a bpm on the Tunes page clears it) |
    | `target_bpm` | the performance tempo. The tune plays at `target_bpm / bpm` speed. |
    | `key`        | optional: the key, e.g. `Bb` (shown in the lists) |
    | `time`       | optional: the time signature, e.g. `3/4`; `4/4` if not given (shown when it isn't 4/4) |

@@ -48,7 +48,9 @@ function details(tune) {
   const parts = [];
   if (tune.keySignature) parts.push(tune.keySignature);
   if (tune.time !== '4/4') parts.push(tune.time);
-  if (tune.bpm) parts.push(tune.target && tune.target !== tune.bpm ? `${tune.bpm} → ${tune.target} bpm` : `${tune.bpm} bpm`);
+  const recorded = tune.bpm && `${tune.bpmEstimated ? '≈' : ''}${tune.bpm}`;
+  if (tune.bpm) parts.push(tune.target && tune.target !== tune.bpm ? `${recorded} → ${tune.target} bpm` : `${recorded} bpm`);
+  if (tune.bpmEstimated) parts.push('bpm estimated');
   if (tune.start) parts.push(`starts ${tenths(tune.start)}`);
   if (!tune.src) parts.push('no recording');
   return parts.join(' · ');
@@ -60,6 +62,7 @@ function render() {
   const tunes = [...library.tunes].sort(byTitle).filter(tune =>
     (!words || tune.title.toLowerCase().includes(words))
     && (show === 'all' || (show === 'recorded' && tune.src) || (show === 'unrecorded' && !tune.src)
+      || (show === 'estimated' && tune.bpmEstimated)
       || (show === 'changed' && (tune.changed || tune.added))));
   $('tunes').replaceChildren(...tunes.map(tune => {
     const li = el('li');
@@ -116,6 +119,9 @@ function openEditor(tune) {
   f.key.value = track.key ?? '';
   f.time.value = track.time ?? '';
   f.bpm.value = track.bpm ?? '';
+  f.estimated.checked = !!track.bpm_estimated;
+  taps = [];
+  $('tap').textContent = 'Tap';
   f.target.value = track[library.targetField] ?? '';
   f.target.placeholder = 'same as recording';
   f.start.value = track.start ? tenths(Number(track.start)) : '';
@@ -154,6 +160,31 @@ $('editor').addEventListener('close', () => player.pause());
 
 const numberOrNull = text => (text.trim() === '' ? null : Number(text));
 
+// Tap tempo: the bpm from the gaps between the last few taps (a pause of
+// more than 2 seconds starts again). Typing or tapping a bpm means it's been
+// checked, so the "estimate" box is cleared.
+let taps = [];
+$('tap').addEventListener('pointerdown', event => {
+  event.preventDefault();
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+  taps.push(now);
+  taps = taps.slice(-9);
+  const tap = $('tap');
+  tap.classList.add('tapping');
+  setTimeout(() => tap.classList.remove('tapping'), 100);
+  if (taps.length < 4) {
+    tap.textContent = `Tap ${4 - taps.length}…`;
+    return;
+  }
+  const gaps = taps.slice(1).map((t, i) => t - taps[i]).sort((a, b) => a - b);
+  const median = gaps[Math.floor(gaps.length / 2)];
+  tuneForm.elements.bpm.value = Math.round(60000 / median);
+  tuneForm.elements.estimated.checked = false;
+  tap.textContent = 'Tap';
+});
+tuneForm.elements.bpm.addEventListener('input', () => { tuneForm.elements.estimated.checked = false; });
+
 tuneForm.addEventListener('submit', async event => {
   if (event.submitter?.value !== 'ok') return;
   event.preventDefault();   // close only once it's saved
@@ -167,6 +198,7 @@ tuneForm.addEventListener('submit', async event => {
     key: f.key.value.trim() || null,
     time: time && time !== '4/4' ? time : (editing?.track.time === '4/4' ? '4/4' : null),
     bpm: numberOrNull(f.bpm.value),
+    bpm_estimated: f.estimated.checked && f.bpm.value.trim() ? true : null,
     [library.targetField]: numberOrNull(f.target.value),
     start: start ? Math.round(start * 10) / 10 : null,
   };

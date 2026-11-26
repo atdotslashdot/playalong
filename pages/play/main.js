@@ -224,7 +224,7 @@ function describe(tune, item = {}) {
   const section = describeSection(tune, item);
   if (section) parts.push(section);
   if (item.speed && item.speed !== 1) parts.push(`${Math.round(item.speed * 100)}%`);
-  else if (tune.target && !section) parts.push(`${tune.target} bpm`);
+  else if (tune.target && !section) parts.push(`${tune.bpmEstimated && tune.target === tune.bpm ? '≈' : ''}${tune.target} bpm`);
   if (tune.time !== '4/4') parts.unshift(tune.time);
   if (tune.keySignature) parts.unshift(tune.keySignature);
   return parts.join(' · ');

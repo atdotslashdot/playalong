@@ -21,6 +21,7 @@
           <option value="all">all tunes</option>
           <option value="recorded">with a recording</option>
           <option value="unrecorded">without a recording</option>
+          <option value="estimated">with an estimated bpm</option>
           <option value="changed">changed or added here</option>
         </select>
       </label>
@@ -55,10 +56,18 @@
       <div class="grid">
         <label>Key <input name="key" list="keys" placeholder="e.g. Bb" maxlength="20"></label>
         <label>Time signature <input name="time" list="times" placeholder="4/4" maxlength="10"></label>
-        <label>Recording bpm <input name="bpm" type="number" min="20" max="400" step="any" inputmode="decimal"></label>
+        <label>Recording bpm
+          <span class="with-tap">
+            <input name="bpm" type="number" min="20" max="400" step="any" inputmode="decimal">
+            <button id="tap" type="button" title="Tap along with the beat of the recording">Tap</button>
+          </span>
+        </label>
         <label>Performance bpm <input name="target" type="number" min="20" max="400" step="any" inputmode="decimal"></label>
       </div>
-      <p class="help">Performance bpm is the tempo you play it at: the recording is sped up or slowed down to match.</p>
+      <label class="inline"><input type="checkbox" name="estimated"> Recording bpm is an estimate (not checked by ear)</label>
+      <p id="tap-help" class="help">Tap: play the recording and tap along with the beat (at least 4 taps).</p>
+      <p class="help">Performance bpm is the tempo you play it at: the recording is sped up or slowed down to match.
+        An estimate can be half or double the real tempo, which matters once you set a performance bpm.</p>
 
       <label>Music starts at <input name="start" placeholder="0:00.0" inputmode="decimal" aria-describedby="start-help"></label>
       <p id="start-help" class="help">Where the music begins in the recording. Play it, then press Mark start here.</p>

@@ -2,7 +2,7 @@
 //
 // playlists.json in the site's root folder lists the libraries (falling back to
 // playlists.example.json). Each library is a JSON file of tunes:
-//   {"playlist": [{title, file?, bpm?, target_bpm?, start?, key?, time?, id?, order?}]}
+//   {"playlist": [{title, file?, bpm?, bpm_estimated?, target_bpm?, start?, key?, time?, id?, order?}]}
 // See README.md for what each field means.
 
 import {load, save, remove} from './storage.js';
@@ -95,6 +95,7 @@ async function fetchLibrary(entry) {
       file: track.file || null,
       src: track.file ? new URL(track.file, url).href : null,
       bpm,
+      bpmEstimated: !!track.bpm_estimated,   // worked out from the recording, not yet checked by ear
       target: Number(track[targetField]) || bpm,
       start: Number(track.start) || 0,
       keySignature: track.key || '',
