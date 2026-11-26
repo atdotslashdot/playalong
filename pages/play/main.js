@@ -311,37 +311,47 @@ function move(item, toSet, toIndex) {
 
 // ---- Dragging to reorder (edit mode; mouse, touch or pen) ----
 
+// The row moves to where the finger is as it goes. Moving the row out of
+// and back into the page makes the browser drop a pointer capture, so the
+// drag is followed on the whole window instead.
 $('sets').addEventListener('pointerdown', event => {
   const handle = event.target.closest('.handle');
-  if (!handle) return;
+  if (!handle || event.button > 0) return;
   event.preventDefault();
   const row = handle.closest('li.item');
   row.classList.add('dragging');
-  handle.setPointerCapture(event.pointerId);
+  document.body.classList.add('dragging-item');
+  const pointer = event.pointerId;
 
   const onMove = moveEvent => {
+    if (moveEvent.pointerId !== pointer) return;
+    moveEvent.preventDefault();
     const y = moveEvent.clientY;
     if (y < 60) scrollBy(0, -12);
     else if (y > innerHeight - 60 - $('player').offsetHeight) scrollBy(0, 12);
     const under = document.elementFromPoint(moveEvent.clientX, y);
-    const target = under?.closest('li.item');
+    const target = under?.closest('#sets li.item');
     if (target && target !== row) {
       const box = target.getBoundingClientRect();
       if (y < box.top + box.height / 2) target.before(row);
       else target.after(row);
     } else if (!target) {
-      const items = under?.closest('section.set')?.querySelector('ol.items');
+      const items = under?.closest('#sets section.set')?.querySelector('ol.items');
       if (items && !items.contains(row)) items.append(row);
     }
   };
-  const onUp = () => {
-    handle.removeEventListener('pointermove', onMove);
+  const onUp = upEvent => {
+    if (upEvent.pointerId !== pointer) return;
+    removeEventListener('pointermove', onMove);
+    removeEventListener('pointerup', onUp);
+    removeEventListener('pointercancel', onUp);
     row.classList.remove('dragging');
+    document.body.classList.remove('dragging-item');
     applyDragOrder();
   };
-  handle.addEventListener('pointermove', onMove);
-  handle.addEventListener('pointerup', onUp, {once: true});
-  handle.addEventListener('pointercancel', onUp, {once: true});
+  addEventListener('pointermove', onMove, {passive: false});
+  addEventListener('pointerup', onUp);
+  addEventListener('pointercancel', onUp);
 });
 
 function applyDragOrder() {
