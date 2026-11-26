@@ -134,7 +134,31 @@ function render() {
   $('sets').replaceChildren(...list.sets.map(renderSet));
   $('add-set-row').hidden = !editing;
   showUndo();
+  findRows();
 }
+
+// ---- Searching the list ----
+// Hides the rows that don't match (by title or description); the list's
+// order and what plays next are unchanged. Playing a found tune clears it.
+
+function findRows() {
+  const words = $('find').value.trim().toLowerCase();
+  let shown = 0;
+  for (const [item, row] of rowOf) {
+    const text = `${titleOf(item)} ${item.label || ''}`.toLowerCase();
+    row.hidden = !!words && !text.includes(words);
+    if (!row.hidden) shown += 1;
+  }
+  for (const section of $('sets').querySelectorAll('section.set')) {
+    section.hidden = !!words && !section.querySelector('li.item:not([hidden])');
+  }
+  $('find-count').textContent = words ? (shown ? `${shown} found` : 'none found') : '';
+}
+
+$('find').addEventListener('input', findRows);
+$('find').addEventListener('keydown', event => {
+  if (event.key === 'Escape') { $('find').value = ''; findRows(); }
+});
 
 function renderSet(set, s) {
   const section = el('section', 'set');
@@ -207,7 +231,14 @@ $('sets').addEventListener('click', event => {
   if (target.closest('.item-main')) {
     const item = itemAt(target);
     if (editing) openItemMenu(item);
-    else playItem(item);
+    else {
+      playItem(item);
+      if ($('find').value) {
+        $('find').value = '';
+        findRows();
+        rowOf.get(item)?.scrollIntoView({block: 'center'});
+      }
+    }
   } else if (target.closest('.more')) {
     openItemMenu(itemAt(target));
   } else if (target.closest('.add-tunes')) {

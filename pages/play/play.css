@@ -12,6 +12,9 @@ main { padding-bottom: calc(var(--player-height, 12rem) + 1rem); }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .list-head h1 { flex: 1 1 auto; margin: .5rem 0; }
 #message { min-height: 1.5em; margin: .25rem 0; color: var(--muted); }
+.find-row { display: flex; align-items: center; gap: .75rem; margin: .25rem 0; }
+#find { flex: 1; min-height: 2.75rem; }
+#find-count { color: var(--muted); font-size: .9rem; white-space: nowrap; }
 .empty, .hint { color: var(--muted); }
 
 button { min-height: 2.75rem; min-width: 2.75rem; }

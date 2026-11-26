@@ -102,6 +102,9 @@ site's files:
   and that tune is ready, so press ▶ to carry on down the list.
 - **Play page, Edit:** add tunes to each set (search, then "Add all" adds every tune shown), drag ≡ to reorder (also between
   sets), or use ⋯ to move or remove a tune. Press Done when finished.
+- **Search this list:** type above the list to show only matching tunes (by title
+  or description); tap one to play it, and the whole list comes back with it
+  highlighted.
 - **Playing:** tap a tune. When it ends the next one starts (or waits, with
   Options → Stop after each tune). ⏮ goes back to the start of the tune, then to
   the one before.
