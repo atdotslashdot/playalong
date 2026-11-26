@@ -80,7 +80,7 @@ function show() {
 show();
 
 // Lists as files and links.
-import('../shared/share.js').then(async ({listData, readList, encodeLink, decodeLink}) => {
+import('../shared/share.js').then(async ({listData, readList, encodeLink, decodeLink, shortLink, readShortLink, shortLinkLibrary}) => {
   const tunes = [{key: 'a.mp3', title: 'Alpha'}, {key: 'b.mp3', title: 'Bravo'}];
   const list = {id: 'x', name: 'Gig', kind: 'gig', library: 'main', updated: 1, sets: [{name: 'Set 1', items: [{tune: 'a.mp3'}, {tune: 'old-b', from: 5}]}]};
   const data = listData(list, key => ({'a.mp3': 'Alpha', 'old-b': 'Bravo'})[key]);
@@ -89,6 +89,22 @@ import('../shared/share.js').then(async ({listData, readList, encodeLink, decode
   check('list file: nothing unmatched', read.unmatched, 0);
   check('list file: no id or date', 'id' in read.list || 'updated' in read.list, false);
   check('list link round trip', await decodeLink(await encodeLink(data)), data);
+
+  // Short links: sets and tunes only, found by place in the file and a title check.
+  const lib = [{key: 'a.mp3', title: 'Alpha', index: 0}, {key: 'b.mp3', title: 'Bravo', index: 1}, {key: 'c.mp3', title: 'Charlie', index: 2}];
+  const gig = {name: 'Xmas gig_2', kind: 'gig', library: 'main', sets: [
+    {name: 'Set 1', items: [{tune: 'c.mp3'}, {tune: 'a.mp3', from: 3, speed: 0.8}]}, {name: 'Set 2', items: [{tune: 'b.mp3'}, {tune: 'gone'}]}]};
+  const {code, left} = shortLink(gig, lib);
+  check('short link: tunes not in the library are left out', left, 1);
+  check('short link: is short', code.length < 60, true);
+  check('short link: library', shortLinkLibrary(code.slice(1)), 'main');
+  check('short link: round trip (details left out)', readShortLink(code.slice(1), lib).list,
+    {name: 'Xmas gig 2', kind: 'gig', library: 'main', sets: [
+      {name: 'Set 1', items: [{tune: 'c.mp3'}, {tune: 'a.mp3'}]}, {name: 'Set 2', items: [{tune: 'b.mp3'}]}]});
+  const moved = [{key: 'b.mp3', title: 'Bravo', index: 0}, {key: 'c.mp3', title: 'Charlie', index: 1}, {key: 'a.mp3', title: 'Alpha', index: 2}];
+  check('short link: file reordered, tunes still found by title check',
+    readShortLink(code.slice(1), moved).list.sets.map(set => set.items.map(item => item.tune)), [['c.mp3', 'a.mp3'], ['b.mp3']]);
+  check('short link: survives "~" re-encoded by an app', readShortLink(code.slice(1).replace(/~/g, '%7E'), lib).list.sets.length, 2);
   let refused = false;
   try { readList({something: 'else'}); } catch { refused = true; }
   check('not a list file is refused', refused, true);

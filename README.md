@@ -86,7 +86,11 @@ site's files:
 - **Moving or sharing a list (Lists page):** **Export** downloads one list as a
   file, and **Import a list from a file…** adds it in another browser. **Share
   link** gives a link (on a phone, the share menu) that opens the Lists page and
-  offers to add the list. An imported list is always added as a new list (a
+  offers to add the list. The link is short: it holds just the sets and which
+  tunes are in them (by their place in the tunes file, with a check on the
+  title), and everything else comes from the server's tunes file. For a practice
+  list you can choose a longer link that also holds its loops, speeds and
+  descriptions. An imported list is always added as a new list (a
   name already in use gets "(2)"), so nothing is overwritten; tunes are matched
   by their key, then by title.
 - **Backup (Lists page):** download everything kept in this browser as one file,

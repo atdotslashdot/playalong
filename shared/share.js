@@ -65,3 +65,63 @@ export async function decodeLink(text) {
   if (text[0] === 'j') return JSON.parse(new TextDecoder().decode(bytes));
   throw new Error('This link isn’t a playalong list.');
 }
+
+// ---- Short links: just the sets and tunes ----
+// Each tune is its place in the library file plus two letters worked out from
+// its title, so the tune's details (tempo, start...) come from the server and a
+// reordered file still finds the right tunes. Loops, speeds and descriptions
+// are left out. Text after "c":
+//   1~g~library~List_name~Set_1!c3k.1az.9b0~Set_2!...
+// (fields split by "~", a set's name and tunes by "!", tunes by "."; spaces
+// as "_"; each tune is its index in base 36 then the two check letters).
+
+export function titleCheck(title) {
+  let hash = 2166136261;
+  for (const char of String(title).toLowerCase()) hash = Math.imul(hash ^ char.codePointAt(0), 16777619) >>> 0;
+  return (hash % 1296).toString(36).padStart(2, '0');
+}
+
+const tidy = text => String(text).replace(/[~!]/g, ' ').replace(/_/g, ' ').trim().replace(/ /g, '_');
+const untidy = text => text.replace(/_/g, ' ');
+
+// tunes: the library's tunes. Returns {code, left} (left: items not in the library).
+export function shortLink(list, tunes) {
+  const byKey = new Map(tunes.map(tune => [tune.key, tune]));
+  let left = 0;
+  const sets = list.sets.map(set => tidy(set.name) + '!' + set.items.map(item => {
+    const tune = byKey.get(item.tune);
+    if (!tune) { left += 1; return null; }
+    return tune.index.toString(36) + titleCheck(tune.title);
+  }).filter(Boolean).join('.'));
+  const fields = ['1', list.kind === 'practice' ? 'p' : 'g', tidy(list.library || ''), tidy(list.name), ...sets];
+  return {code: 'c' + fields.map(encodeURIComponent).join('~'), left};
+}
+
+// Read a short link (without its "c") into a list, matching its tunes in `tunes`.
+export function readShortLink(text, tunes) {
+  // Decoded as a whole first: some apps re-encode characters like "~" in links.
+  const [version, kind, library, name, ...sets] = decodeURIComponent(text).split('~');
+  if (version !== '1') throw new Error('This link isn’t a playalong list.');
+  const byIndex = new Map(tunes.map(tune => [tune.index, tune]));
+  let unmatched = 0;
+  const list = {
+    name: untidy(name) || 'Shared list',
+    kind: kind === 'p' ? 'practice' : 'gig',
+    library: untidy(library),
+    sets: sets.map(field => {
+      const [setName, refs = ''] = field.split('!');
+      const items = refs.split('.').filter(Boolean).map(ref => {
+        const index = parseInt(ref.slice(0, -2), 36), check = ref.slice(-2);
+        const here = byIndex.get(index);
+        const tune = here && titleCheck(here.title) === check ? here : tunes.find(t => titleCheck(t.title) === check);
+        if (!tune) { unmatched += 1; return null; }
+        return {tune: tune.key};
+      }).filter(Boolean);
+      return {name: untidy(setName) || 'Set', items};
+    }),
+  };
+  return {list, unmatched};
+}
+
+// The library a short link is for (before its tunes are loaded).
+export const shortLinkLibrary = text => untidy(decodeURIComponent(text).split('~')[2] || '');

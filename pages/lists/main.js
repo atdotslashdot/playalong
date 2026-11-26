@@ -4,7 +4,7 @@
 import {loadConfig, loadLibrary} from '../../shared/library.js';
 import {downloadBackup, restoreBackup} from '../../shared/backup.js';
 import {chooseFile, download} from '../../shared/files.js';
-import {listFileText, listData, readList, encodeLink, decodeLink} from '../../shared/share.js';
+import {listFileText, listData, readList, encodeLink, decodeLink, shortLink, readShortLink, shortLinkLibrary} from '../../shared/share.js';
 import {allLists, getList, saveList, deleteList, createList, duplicateList, undo, lastChange,
   setsFromOrder, oldOrder} from '../../shared/lists.js';
 
@@ -147,12 +147,40 @@ async function exportList(list) {
   message(`Downloaded ${list.name}. Open the Lists page on another device and use Import to add it there.`);
 }
 
+// Which kind of link: a short one (sets and tunes; the details come from the
+// server's tunes file) unless a practice list's loops, speeds or descriptions
+// are wanted too.
+function chooseLink(list) {
+  const extras = list.sets.some(set => set.items.some(item => Object.keys(item).some(field => field !== 'tune')));
+  if (!extras) return Promise.resolve('short');
+  $('share-name').textContent = list.name;
+  $('share-choice').returnValue = '';
+  $('share-choice').showModal();
+  return new Promise(resolve => $('share-choice').addEventListener('close', () => resolve($('share-choice').returnValue), {once: true}));
+}
+
+function describeList(list) {
+  const tunes = list.sets.reduce((total, set) => total + set.items.length, 0);
+  const sets = list.sets.length > 1 ? `${list.sets.length} sets, ` : '';
+  return `${list.name} (${sets}${tunes === 1 ? '1 tune' : `${tunes} tunes`})`;
+}
+
 async function shareList(list) {
-  const code = await encodeLink(listData(list));
+  const kind = await chooseLink(list);
+  if (kind !== 'short' && kind !== 'full') return;
+  let code;
+  if (kind === 'short') {
+    const entry = libraries.find(l => l.name === list.library) || libraries[0];
+    const result = shortLink(list, (await loadLibrary(entry)).tunes);
+    code = result.code;
+    if (result.left) message(`${result.left} tunes aren't in the tunes file, so they're left out of the link.`);
+  } else {
+    code = await encodeLink(listData(list));
+  }
   const url = `${location.origin}${location.pathname}#list=${code}`;
   if (navigator.share) {
     try {
-      await navigator.share({title: list.name, text: `playalong list: ${list.name}`, url});
+      await navigator.share({title: list.name, text: describeList(list), url});
       return;
     } catch (error) {
       if (error.name === 'AbortError') return;   // the share sheet was closed
@@ -168,10 +196,15 @@ async function shareList(list) {
 
 // Add a list from an exported file or a link. A list with the same name
 // gets "(2)" added, so nothing is overwritten.
+const libraryFor = name => libraries.find(l => l.name === name) || libraries[0];
+
 async function importData(data) {
-  const entry = libraries.find(l => l.name === data?.list?.library) || libraries[0];
+  const entry = libraryFor(data?.list?.library);
   const {tunes} = await loadLibrary(entry);
-  const {list, unmatched} = readList(data, tunes);
+  addList(readList(data, tunes), entry);
+}
+
+function addList({list, unmatched}, entry) {
   const names = new Set(allLists().map(l => l.name));
   let name = list.name;
   for (let n = 2; names.has(name); n++) name = `${list.name} (${n})`;
@@ -181,7 +214,7 @@ async function importData(data) {
   render();
   const count = list.sets.reduce((total, set) => total + set.items.length, 0);
   message(`Added ${name} (${count === 1 ? '1 tune' : `${count} tunes`}).`
-    + (unmatched ? ` ${unmatched} of them aren't in this site's tunes and won't play.` : ''));
+    + (unmatched ? ` ${unmatched === 1 ? '1 tune' : `${unmatched} tunes`} couldn't be found in this site's tunes.` : ''));
 }
 
 $('import-file').addEventListener('click', async () => {
@@ -200,7 +233,15 @@ async function importFromLink() {
   if (!match) return;
   history.replaceState(null, '', location.pathname + location.search);
   try {
-    const data = await decodeLink(match[1]);
+    const code = match[1];
+    if (code[0] === 'c') {
+      // A short link: its tunes are found in the server's tunes file.
+      const entry = libraryFor(shortLinkLibrary(code.slice(1)));
+      const found = readShortLink(code.slice(1), (await loadLibrary(entry)).tunes);
+      if (confirm(`Add the list “${describeList(found.list)}” to this browser?`)) addList(found, entry);
+      return;
+    }
+    const data = await decodeLink(code);
     const count = (data.list?.sets || []).reduce((total, set) => total + (set.items?.length || 0), 0);
     if (confirm(`Add the list “${data.list?.name}” (${count} tunes) to this browser?`)) await importData(data);
   } catch (error) {
