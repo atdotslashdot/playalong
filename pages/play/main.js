@@ -499,9 +499,20 @@ function showTime() {
   $('bar').classList.toggle('zoomed', !!view);
   $('loop').setAttribute('aria-pressed', on);
   $('zoom').setAttribute('aria-pressed', !!view);
-  $('fine').hidden = !view;
-  $('a-time').value = precise(start);
-  $('b-time').value = precise(end);
+  $('zoom').textContent = view ? 'Zoom out' : 'Zoom in';
+  // The bar's scale, and where A and B are.
+  $('scale').classList.toggle('zoomed', !!view);
+  $('scale-from').textContent = view ? precise(from) : clock(from);
+  $('scale-to').textContent = view ? precise(to) : clock(to);
+  $('scale-what').textContent = view ? 'Zoomed in on the loop' : '';
+  $('fine').hidden = !show;
+  for (const [input, value] of [[$('a-time'), start], [$('b-time'), end]]) {
+    if (document.activeElement !== input) input.value = precise(value);
+  }
+  $('loop-length').textContent = show ? `${(end - start).toFixed(1)} s${on ? '' : ' · loop off'}` : '';
+  for (const [mark, name, value] of [[$('mark-start'), 'A', start], [$('mark-end'), 'B', end]]) {
+    mark.querySelector('.mark-label').textContent = mark.classList.contains('dragging') ? `${name} ${precise(value)}` : name;
+  }
   if (!player.counting) $('now-time').textContent = `${clock(player.time)} / ${clock(duration)}`;
   showSaveItem();
   const playing = player.playing || player.counting;
@@ -530,6 +541,7 @@ $('bar').addEventListener('pointerdown', event => {
   const mark = event.target.closest('.mark')?.id;
   const bar = $('bar');
   bar.setPointerCapture(event.pointerId);
+  if (mark) $(mark).classList.add('dragging');
   const update = e => {
     const t = timeAt(e.clientX);
     if (mark === 'mark-start') player.setLoop({start: Math.min(t, player.loop.end - 0.5)});
@@ -538,10 +550,15 @@ $('bar').addEventListener('pointerdown', event => {
   };
   update(event);
   bar.addEventListener('pointermove', update);
-  bar.addEventListener('pointerup', () => {
+  const done = () => {
     bar.removeEventListener('pointermove', update);
-    if (mark) rememberLoop();
-  }, {once: true});
+    if (mark) {
+      $(mark).classList.remove('dragging');
+      rememberLoop();
+    }
+  };
+  bar.addEventListener('pointerup', done, {once: true});
+  bar.addEventListener('pointercancel', done, {once: true});
 });
 
 $('bar').addEventListener('keydown', event => {
@@ -598,6 +615,26 @@ $('fine').addEventListener('click', event => {
   rememberLoop();
   // Go to just before the point moved, to hear it.
   player.seek(which === 'start' ? player.loop.start : Math.max(player.loop.start, player.loop.end - 2));
+});
+
+// Typing a time for A or B.
+$('fine').addEventListener('change', event => {
+  const input = event.target.closest('[data-point]');
+  if (!input) return;
+  const {value, error} = parsePoint(input.value);
+  if (error || value == null) {
+    message(error || 'Type a time like 1:05.3.');
+    showTime();
+    return;
+  }
+  const which = input.dataset.point;
+  player.setLoop(which === 'start' ? {start: Math.min(value, player.loop.end - 0.5)} : {end: Math.max(value, player.loop.start + 0.5)});
+  input.blur();
+  rememberLoop();
+  player.seek(which === 'start' ? player.loop.start : Math.max(player.loop.start, player.loop.end - 2));
+});
+$('fine').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && event.target.matches('[data-point]')) event.target.blur();
 });
 
 const loopsKey = () => 'loops:' + list.library;
