@@ -24,17 +24,22 @@ export const getList = id => readAll()[id] || null;
 
 // Save a list (or delete it, with list = null for that id). `what` describes
 // the change for the Undo button, e.g. "move Blue Skies".
-function write(id, list, what) {
+// With merge, a change just like the last one (same list, same `what`) joins
+// it, so e.g. nudging a loop ten times is undone in one go.
+function write(id, list, what, merge = false) {
   const lists = readAll();
   const undo = load(UNDO, []);
-  undo.push({id, before: lists[id] || null, what});
-  save(UNDO, undo.slice(-UNDO_LIMIT));
+  const last = undo[undo.length - 1];
+  if (!(merge && last && last.id === id && last.what === what)) {
+    undo.push({id, before: lists[id] || null, what});
+    save(UNDO, undo.slice(-UNDO_LIMIT));
+  }
   if (list) lists[id] = {...list, updated: Date.now()};
   else delete lists[id];
   return save(LISTS, lists);
 }
 
-export const saveList = (list, what = 'change') => write(list.id, list, what);
+export const saveList = (list, what = 'change', {merge = false} = {}) => write(list.id, list, what, merge);
 export const deleteList = (id, what = 'delete list') => write(id, null, what);
 
 // What undo() would undo, or null.

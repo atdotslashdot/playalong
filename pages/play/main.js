@@ -10,9 +10,10 @@
 // A practice list's items can be part of a tune and at a practice speed:
 //   {tune, from?, to?, loop?, speed?, label?}
 // from/to in seconds (with a `to` it loops, unless loop is false), speed as a
-// fraction of performance tempo, label a description such as "bars 35 to 57".
-// The loop points (A and B) of every tune are also remembered in this browser,
-// even with the loop off. "+ Practice" adds the playing tune (or its loop) to a
+// fraction of performance tempo, label your own description of it.
+// Changing A, B, the loop or the speed while a practice item plays saves it to
+// that item straight away. In other lists, the A and B of each tune are
+// remembered in this browser, even with the loop off. "+ Practice" adds the playing tune (or its loop) to a
 // practice list; the same tune can be added many times.
 
 import {rememberSettings} from '../../settings.js';
@@ -222,9 +223,9 @@ $('sets').addEventListener('click', event => {
 
 // Save, keeping `current` pointing at the playing item (saving reloads the
 // list from storage, which makes new objects).
-function saveAndKeep(what) {
+function saveAndKeep(what, options) {
   const path = current && locate(current);
-  saveList(list, what);
+  saveList(list, what, options);
   list = getList(list.id);
   current = path ? list.sets[path.set]?.items[path.index] ?? null : null;
   render();
@@ -263,6 +264,7 @@ $('undo').addEventListener('click', () => {
   if (!list) { location.reload(); return; }
   current = key ? list.sets.flatMap(set => set.items).find(item => item.tune === key) ?? null : null;
   render();
+  if (current && list.kind === 'practice') applyItem(current);
   message(`Undone: ${last.what}`);
 });
 
@@ -514,7 +516,6 @@ function showTime() {
     mark.querySelector('.mark-label').textContent = mark.classList.contains('dragging') ? `${name} ${precise(value)}` : name;
   }
   if (!player.counting) $('now-time').textContent = `${clock(player.time)} / ${clock(duration)}`;
-  showSaveItem();
   const playing = player.playing || player.counting;
   $('play').textContent = playing ? '⏸' : '▶';
   $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
@@ -587,6 +588,7 @@ $('set-b').addEventListener('click', () => {
 $('loop').addEventListener('click', () => {
   if (!loopSet) return message('Set the loop first: press A where it starts and B where it ends.');
   player.setLoop({on: !player.loop.on});
+  storeInItem();
 });
 
 // Zoom: the bar shows just the loop (or 20 seconds around here), so A and B can
@@ -639,11 +641,14 @@ $('fine').addEventListener('keydown', event => {
 
 const loopsKey = () => 'loops:' + list.library;
 
+// After A or B moves: save it to a practice item, or remember it for the tune.
 function rememberLoop() {
   if (!current) return;
+  if (storeInItem()) return showTime();
   const loops = load(loopsKey(), {});
   loops[current.tune] = {from: round(player.loop.start), to: round(player.loop.end)};
   save(loopsKey(), loops);
+  note('A and B remembered for this tune.');
   showTime();
 }
 
@@ -659,7 +664,7 @@ function setSpeed(value) {
   const tune = current && library.byKey.get(current.tune);
   player.setRate(performanceRate(tune) * speed);
   showSpeed();
-  showSaveItem();
+  storeInItem();
 }
 $('slower').addEventListener('click', () => setSpeed(speed - 0.05));
 $('faster').addEventListener('click', () => setSpeed(speed + 0.05));
@@ -789,7 +794,8 @@ partForm.addEventListener('submit', event => {
 
 $('practise').addEventListener('click', () => openPart());
 
-// "Save" on a practice item: keep the loop and speed you're using now.
+// A practice item is whatever you set while it plays: this saves the loop and
+// speed in use to it. Repeated changes of the same item share one Undo step.
 function partFromPlayer() {
   const part = {};
   if (loopSet) {
@@ -803,27 +809,37 @@ function partFromPlayer() {
   return part;
 }
 
-function showSaveItem() {
-  let show = list?.kind === 'practice' && !!current && player.duration > 0;
-  if (show) {
-    const now = partFromPlayer();
-    const same = (a, b) => (a == null && b == null) || (a != null && b != null && Math.abs(a - b) < 0.05);
-    show = !(same(now.from, current.from) && same(now.to, current.to) && same(now.speed ?? 1, current.speed ?? 1)
-      && (now.loop ?? true) === (current.loop ?? true));
-  }
-  $('save-item').hidden = !show;
-}
-
-$('save-item').addEventListener('click', () => {
+function storeInItem() {
+  if (list?.kind !== 'practice' || !current) return false;
   const path = locate(current);
-  if (!path) return;
+  if (!path) return false;
   const {tune, label} = current;
   const part = {tune, ...partFromPlayer(), ...(label ? {label} : {})};
   list.sets[path.set].items[path.index] = part;
   current = part;
-  saveAndKeep(`save ${titleOf(part)}`);
-  showSaveItem();
-});
+  saveAndKeep(`change ${titleOf(part)}`, {merge: true});
+  note(`Saved to this practice item: ${describeSection(library.byKey.get(tune), part) || 'whole tune'}${part.speed ? ` · ${Math.round(part.speed * 100)}%` : ''}.`);
+  return true;
+}
+
+// Put a practice item's loop and speed into the player without restarting it.
+function applyItem(item) {
+  const tune = library.byKey.get(item.tune);
+  loopSet = item.to != null;
+  if (loopSet) player.setLoop({start: item.from ?? tune.start, end: item.to, on: item.loop !== false});
+  else player.setLoop({on: false});
+  speed = item.speed || 1;
+  player.setRate(performanceRate(tune) * speed);
+  showSpeed();
+}
+
+// A short note under the player about what just happened.
+let noteTimer;
+function note(text) {
+  $('player-note').textContent = text;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { $('player-note').textContent = ''; }, 6000);
+}
 
 // Space bar plays and pauses (except while typing).
 document.addEventListener('keydown', event => {

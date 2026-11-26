@@ -90,7 +90,7 @@ dialog form { display: block; margin: 0; }
 .error { min-height: 1em; margin: 0 0 .5rem; color: crimson; }
 .primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
 .item-main .note { display: block; font-size: .9rem; font-weight: 400; }
-#save-item { border-color: var(--accent); font-weight: 600; }
+#player-note { min-height: 1.2em; margin: .25rem auto 0; font-size: .85rem; color: var(--muted); text-align: center; }
 #zoom[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
 #bar.loop-off #bar-loop { opacity: .35; }
 #bar.loop-off .mark::after { opacity: .5; }

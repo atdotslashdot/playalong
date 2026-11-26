@@ -94,12 +94,14 @@ site's files:
   the markers can be dragged exactly.
 - **Practising part of a tune:** while a tune plays (from any list), set a loop
   with A and B if you want one, choose a speed, and press **+ Practice**. Pick a
-  practice list (or make a new one), and give it a description like "bars 35
-  to 57", shown under the title in the list. Add the same tune as often as you
+  practice list (or make a new one), and give it a description (your own words,
+  shown under the title in the list). Add the same tune as often as you
   like: each item keeps its own part, speed and description. Parts are times
   (`1:05` or `1:05.3`); untick Loop to just start from From.
-- **In a practice list:** tap ⋯ on an item to change its part and speed, or clone
-  it. If you change the loop or speed while it plays, **Save** keeps the change.
+- **In a practice list:** what you set while an item plays is the item: moving A
+  or B, turning the loop on or off, or changing the speed is saved to it straight
+  away (a note under the player says so; **Undo** takes it back). Tap ⋯ to type
+  its times, change its description, or clone it.
 - **Speed:** − and + change it in steps of 5% of performance tempo; tap the
   percentage to go back to 100%.
 

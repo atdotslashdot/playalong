@@ -64,7 +64,6 @@
       <button id="set-b" type="button" title="Loop ends here">B</button>
       <button id="loop" type="button" aria-pressed="false">Loop</button>
       <button id="zoom" type="button" aria-pressed="false" title="Show just the loop on the bar, to place A and B exactly">Zoom in</button>
-      <button id="save-item" type="button" hidden title="Keep this loop and speed for this practice item">Save</button>
       <button id="practise" type="button" title="Add this tune, or the loop, to a practice list">+ Practice</button>
       <span class="speed">
         <button id="slower" type="button" aria-label="Slower">−</button>
@@ -85,6 +84,7 @@
       </span>
       <span id="loop-length"></span>
     </div>
+    <p id="player-note" aria-live="polite"></p>
   </section>
 
   <!-- Choosing tunes to add to a set. -->
@@ -102,7 +102,7 @@
   <dialog id="part">
     <form method="dialog" id="part-form">
       <h2 id="part-title">Practise</h2>
-      <label>Description <input name="label" placeholder="e.g. bars 35 to 57, sax soli" maxlength="80"></label>
+      <label>Description <input name="label" placeholder="e.g. intro, sax soli, ending" maxlength="80"></label>
       <label id="part-target">Add to
         <select name="target"></select>
       </label>
