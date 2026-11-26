@@ -8,9 +8,11 @@
 // Every list remembers the last tune played, to carry on from there.
 //
 // A practice list's items can be part of a tune and at a practice speed:
-//   {tune, from?, to?, speed?, label?}
-// from/to in seconds (with a `to`, it loops), speed as a fraction of
-// performance tempo. "+ Practice" adds the playing tune (or its loop) to a
+//   {tune, from?, to?, loop?, speed?, label?}
+// from/to in seconds (with a `to` it loops, unless loop is false), speed as a
+// fraction of performance tempo, label a description such as "bars 35 to 57".
+// The loop points (A and B) of every tune are also remembered in this browser,
+// even with the loop off. "+ Practice" adds the playing tune (or its loop) to a
 // practice list; the same tune can be added many times.
 
 import {rememberSettings} from '../../settings.js';
@@ -18,7 +20,7 @@ import {loadConfig, loadLibrary, performanceRate, byTitle} from '../../shared/li
 import {allLists, getList, saveList, undo, lastChange, createList} from '../../shared/lists.js';
 import {load, save} from '../../shared/storage.js';
 import {Player} from '../../shared/player.js';
-import {clock, toSeconds, barAt, barTime} from '../../shared/time.js';
+import {clock, toSeconds} from '../../shared/time.js';
 
 const $ = id => document.getElementById(id);
 
@@ -45,6 +47,8 @@ let library = null;     // its tunes: {tunes, byKey}
 let editing = new URLSearchParams(location.search).has('edit');   // a new list opens ready to fill
 let current = null;     // the item playing (an object inside list.sets)
 let speed = 1;          // fraction of performance tempo
+let loopSet = false;    // whether A and B have been set for the playing item (the loop may be off)
+let view = null;        // the zoomed-in part of the bar, {from, to} in seconds, or null
 const rowOf = new Map();   // item → its <li>
 
 // ---- Choosing a list ----
@@ -176,13 +180,12 @@ function describe(tune, item = {}) {
   return parts.join(' · ');
 }
 
-// "bars ≈17–24", "1:05–1:32", "from bar ≈17"... or '' for the whole tune.
-// A loop to the start of bar 25 is described as ending with bar 24.
-function describeSection(tune, {from, to} = {}) {
+// "1:05–1:32", "from 1:05"... or '' for the whole tune.
+function describeSection(tune, {from, to, loop} = {}) {
   if (from == null && to == null) return '';
   const start = from ?? tune.start;
-  if (tune.bpm) return to == null ? `from bar ≈${barAt(start, tune)}` : `bars ≈${barAt(start, tune)}–${barAt(to - 0.05, tune)}`;
-  return to == null ? `from ${clock(start)}` : `${clock(start)}–${clock(to)}`;
+  if (to == null) return `from ${clock(start)}`;
+  return `${clock(start)}–${clock(to)}${loop === false ? '' : ' ⟲'}`;
 }
 
 // Which item a click inside the list was on.
@@ -415,7 +418,14 @@ function playItem(item, {autoplay = true} = {}) {
   rowOf.get(item)?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
   message('');
   $('now-title').textContent = tune.title;
-  player.load({src: tune.src, title: tune.title, start: item.from ?? tune.start, loopEnd: item.to ?? null, rate: performanceRate(tune) * speed});
+  // The item's own loop, else (outside practice lists, whose items say exactly
+  // what to play) the A and B last used with this tune, with the loop off.
+  const remembered = list.kind !== 'practice' && load(loopsKey(), {})[item.tune];
+  const loop = item.to != null ? {start: item.from ?? tune.start, end: item.to, on: item.loop !== false}
+    : remembered ? {start: remembered.from, end: remembered.to, on: false} : null;
+  loopSet = !!loop;
+  view = null;
+  player.load({src: tune.src, title: tune.title, start: item.from ?? tune.start, loop, rate: performanceRate(tune) * speed});
   showSpeed();
   if (autoplay) player.play();
 }
@@ -470,17 +480,29 @@ player.addEventListener('ended', () => {
 
 function showTime() {
   const duration = player.duration;
-  const fraction = t => duration ? Math.min(t / duration, 1) * 100 + '%' : '0%';
-  $('bar-fill').style.width = fraction(player.time);
+  const {from, to} = view ?? {from: 0, to: duration};
+  const span = to - from;
+  const place = t => (span > 0 ? (t - from) / span * 100 : 0);
+  const clampPct = pct => Math.min(Math.max(pct, 0), 100);
+  $('bar-fill').style.width = clampPct(place(player.time)) + '%';
   const {on, start, end} = player.loop;
-  for (const node of [$('bar-loop'), $('mark-start'), $('mark-end')]) node.hidden = !on || !duration;
-  $('bar-loop').style.left = $('mark-start').style.left = fraction(start);
-  $('bar-loop').style.width = duration ? (end - start) / duration * 100 + '%' : '0';
-  $('mark-end').style.left = fraction(end);
+  const show = loopSet && duration > 0;
+  $('bar-loop').hidden = !show;
+  $('mark-start').hidden = !show || place(start) < 0 || place(start) > 100;
+  $('mark-end').hidden = !show || place(end) < 0 || place(end) > 100;
+  const left = clampPct(place(start)), right = clampPct(place(end));
+  $('bar-loop').style.left = left + '%';
+  $('bar-loop').style.width = (right - left) + '%';
+  $('mark-start').style.left = place(start) + '%';
+  $('mark-end').style.left = place(end) + '%';
+  $('bar').classList.toggle('loop-off', !on);
+  $('bar').classList.toggle('zoomed', !!view);
   $('loop').setAttribute('aria-pressed', on);
-  const tune = current && library.byKey.get(current.tune);
-  const bar = tune?.bpm && barAt(player.time, tune);
-  if (!player.counting) $('now-time').textContent = `${bar ? `bar ≈${bar} · ` : ''}${clock(player.time)} / ${clock(duration)}`;
+  $('zoom').setAttribute('aria-pressed', !!view);
+  $('fine').hidden = !view;
+  $('a-time').value = precise(start);
+  $('b-time').value = precise(end);
+  if (!player.counting) $('now-time').textContent = `${clock(player.time)} / ${clock(duration)}`;
   showSaveItem();
   const playing = player.playing || player.counting;
   $('play').textContent = playing ? '⏸' : '▶';
@@ -499,7 +521,8 @@ player.addEventListener('count', event => {
 // Tap or drag on the bar to move; drag a marker to move the loop.
 function timeAt(clientX) {
   const box = $('bar').getBoundingClientRect();
-  return Math.min(Math.max(clientX - box.left, 0), box.width) / box.width * player.duration;
+  const {from, to} = view ?? {from: 0, to: player.duration};
+  return from + Math.min(Math.max(clientX - box.left, 0), box.width) / box.width * (to - from);
 }
 
 $('bar').addEventListener('pointerdown', event => {
@@ -515,7 +538,10 @@ $('bar').addEventListener('pointerdown', event => {
   };
   update(event);
   bar.addEventListener('pointermove', update);
-  bar.addEventListener('pointerup', () => bar.removeEventListener('pointermove', update), {once: true});
+  bar.addEventListener('pointerup', () => {
+    bar.removeEventListener('pointermove', update);
+    if (mark) rememberLoop();
+  }, {once: true});
 });
 
 $('bar').addEventListener('keydown', event => {
@@ -523,12 +549,66 @@ $('bar').addEventListener('keydown', event => {
   if (jump) { player.seek(player.time + jump); event.preventDefault(); }
 });
 
+// A and B set the loop points; they are kept (and remembered for the tune)
+// when the loop is turned off.
 $('set-a').addEventListener('click', () => {
+  if (!current) return;
   const start = player.time;
-  player.setLoop({start, end: player.loop.end > start ? player.loop.end : player.duration});
+  player.setLoop({start, end: loopSet && player.loop.end > start + 0.5 ? player.loop.end : player.duration});
+  loopSet = true;
+  rememberLoop();
 });
-$('set-b').addEventListener('click', () => player.setLoop({end: player.time, on: true}));
-$('loop').addEventListener('click', () => player.setLoop({on: !player.loop.on}));
+$('set-b').addEventListener('click', () => {
+  if (!current) return;
+  const end = player.time;
+  const tuneStart = library.byKey.get(current.tune)?.start || 0;
+  const start = loopSet && player.loop.start < end - 0.5 ? player.loop.start : (tuneStart < end - 0.5 ? tuneStart : 0);
+  player.setLoop({start, end, on: true});
+  loopSet = true;
+  rememberLoop();
+});
+$('loop').addEventListener('click', () => {
+  if (!loopSet) return message('Set the loop first: press A where it starts and B where it ends.');
+  player.setLoop({on: !player.loop.on});
+});
+
+// Zoom: the bar shows just the loop (or 20 seconds around here), so A and B can
+// be dragged exactly; ◀ ▶ then move them a tenth of a second at a time.
+$('zoom').addEventListener('click', () => {
+  const duration = player.duration;
+  if (view || !duration) {
+    view = null;
+  } else if (loopSet) {
+    const {start, end} = player.loop;
+    const pad = Math.max(2, (end - start) * 0.2);
+    view = {from: Math.max(0, start - pad), to: Math.min(duration, end + pad)};
+  } else {
+    view = {from: Math.max(0, player.time - 10), to: Math.min(duration, player.time + 10)};
+  }
+  showTime();
+});
+
+$('fine').addEventListener('click', event => {
+  const nudge = event.target.closest('[data-nudge]');
+  if (!nudge) return;
+  const which = nudge.dataset.nudge;
+  const value = player.loop[which] + Number(nudge.dataset.by);
+  player.setLoop(which === 'start' ? {start: Math.min(value, player.loop.end - 0.5)} : {end: Math.max(value, player.loop.start + 0.5)});
+  loopSet = true;
+  rememberLoop();
+  // Go to just before the point moved, to hear it.
+  player.seek(which === 'start' ? player.loop.start : Math.max(player.loop.start, player.loop.end - 2));
+});
+
+const loopsKey = () => 'loops:' + list.library;
+
+function rememberLoop() {
+  if (!current) return;
+  const loops = load(loopsKey(), {});
+  loops[current.tune] = {from: round(player.loop.start), to: round(player.loop.end)};
+  save(loopsKey(), loops);
+  showTime();
+}
 
 // Speed, as a percentage of performance tempo.
 function showSpeed() {
@@ -562,17 +642,12 @@ for (let percent = 50; percent <= 125; percent += 5) {
 const precise = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 const round = t => Math.round(t * 10) / 10;
 
-// "1:05", "65", "b17" or "bar 17" → seconds. A bar as the end means the end of that bar.
-function parsePoint(text, tune, isEnd) {
-  const value = text.trim().toLowerCase();
+// "1:05", "1:05.3" or "65" → seconds.
+function parsePoint(text) {
+  const value = text.trim();
   if (!value) return {value: null};
-  const bar = value.match(/^b(?:ar)?\s*(\d+)$/);
-  if (bar) {
-    if (!tune.bpm) return {error: 'Bars need the tune’s bpm in the tunes file.'};
-    return {value: barTime(Number(bar[1]) + (isEnd ? 1 : 0), tune)};
-  }
   if (/^[\d:.]+$/.test(value)) return {value: toSeconds(value)};
-  return {error: `“${text}” isn’t a time (1:05) or a bar (b17).`};
+  return {error: `“${text}” isn’t a time like 1:05.`};
 }
 
 function openPart({item = null} = {}) {
@@ -591,18 +666,17 @@ function openPart({item = null} = {}) {
     const last = load('practice-target', null);
     f.target.value = practice.some(l => l.id === last) ? last : (practice[0]?.id ?? 'new');
   }
-  const looping = !item && player.loop.on;
+  // When adding: the A and B in use (even with the loop off).
+  const looping = !item && loopSet;
   const from = item ? item.from : (looping ? player.loop.start : null);
   const to = item ? item.to : (looping ? player.loop.end : null);
+  f.loop.checked = item ? item.loop !== false : true;
   f.from.value = from == null ? '' : precise(from);
   f.to.value = to == null ? '' : precise(to);
   f.speed.value = String(item ? (item.speed || 1) : speed);
   if (!f.speed.value) f.speed.value = '1';
   f.label.value = item?.label || '';
   f.newname.value = '';
-  $('part-bars').textContent = tune?.bpm
-    ? `Bar 1 is at ${precise(tune.start)} (${tune.bpm} bpm, ${tune.beats} beats a bar).`
-    : 'Bars can be used once the tune has a bpm.';
   $('part-error').textContent = '';
   showNewName();
   $('part').showModal();
@@ -617,7 +691,7 @@ $('part-whole').addEventListener('click', () => {
   partForm.elements.from.value = partForm.elements.to.value = '';
 });
 $('part-loop').addEventListener('click', () => {
-  if (!player.loop.on || current?.tune !== partBase.tune) {
+  if (!loopSet || current?.tune !== partBase.tune) {
     $('part-error').textContent = 'Set a loop first: play the tune and press A and B.';
     return;
   }
@@ -629,8 +703,8 @@ partForm.addEventListener('submit', event => {
   if (event.submitter?.value !== 'ok') return;
   const tune = library.byKey.get(partBase.tune);
   const f = partForm.elements;
-  const from = parsePoint(f.from.value, tune, false);
-  const to = parsePoint(f.to.value, tune, true);
+  const from = parsePoint(f.from.value);
+  const to = parsePoint(f.to.value);
   const error = from.error || to.error
     || (to.value != null && to.value <= (from.value ?? tune.start) ? 'To must be after From.' : '');
   if (error) {
@@ -641,6 +715,7 @@ partForm.addEventListener('submit', event => {
   const part = {tune: partBase.tune};
   if (from.value != null) part.from = round(from.value);
   if (to.value != null) part.to = round(to.value);
+  if (to.value != null && !f.loop.checked) part.loop = false;
   if (Number(f.speed.value) !== 1) part.speed = Number(f.speed.value);
   if (f.label.value.trim()) part.label = f.label.value.trim();
 
@@ -680,9 +755,10 @@ $('practise').addEventListener('click', () => openPart());
 // "Save" on a practice item: keep the loop and speed you're using now.
 function partFromPlayer() {
   const part = {};
-  if (player.loop.on) {
+  if (loopSet) {
     part.from = round(player.loop.start);
     part.to = round(player.loop.end);
+    if (!player.loop.on) part.loop = false;
   } else if (current.from != null) {
     part.from = current.from;
   }
@@ -695,7 +771,8 @@ function showSaveItem() {
   if (show) {
     const now = partFromPlayer();
     const same = (a, b) => (a == null && b == null) || (a != null && b != null && Math.abs(a - b) < 0.05);
-    show = !(same(now.from, current.from) && same(now.to, current.to) && same(now.speed ?? 1, current.speed ?? 1));
+    show = !(same(now.from, current.from) && same(now.to, current.to) && same(now.speed ?? 1, current.speed ?? 1)
+      && (now.loop ?? true) === (current.loop ?? true));
   }
   $('save-item').hidden = !show;
 }

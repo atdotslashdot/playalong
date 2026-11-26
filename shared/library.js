@@ -2,13 +2,15 @@
 //
 // playlists.json in the site's root folder lists the libraries (falling back to
 // playlists.example.json). Each library is a JSON file of tunes:
-//   {"playlist": [{title, file?, bpm?, target_bpm?, start?, beats?, id?, order?}]}
+//   {"playlist": [{title, file?, bpm?, target_bpm?, start?, id?, order?}]}
 // See README.md for what each field means.
 
 const root = new URL('../', import.meta.url);
 
 export async function loadJSON(url) {
-  const response = await fetch(url);
+  // no-cache: check with the server each time (cheap when unchanged), so an
+  // edited tunes file shows up on the next reload.
+  const response = await fetch(url, {cache: 'no-cache'});
   if (!response.ok) throw new Error(`${url} (${response.status})`);
   return response.json();
 }
@@ -37,7 +39,7 @@ const cache = new Map();
 
 // The tunes of one library (an entry from playlists.json):
 // {tunes: [tune], byKey: Map}. A tune is
-// {key, title, file, src, bpm, target, start, beats, order, index}.
+// {key, title, file, src, bpm, target, start, order, index}.
 export function loadLibrary(entry) {
   if (!cache.has(entry.name)) cache.set(entry.name, fetchLibrary(entry));
   return cache.get(entry.name);
@@ -59,7 +61,6 @@ async function fetchLibrary(entry) {
       bpm,
       target: Number(track[targetField]) || bpm,
       start: Number(track.start) || 0,
-      beats: Number(track.beats) || 4,
       order: track.order ?? '',
     };
   });

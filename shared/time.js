@@ -21,20 +21,3 @@ export function clock(seconds) {
   return hours ? `${hours}:${String(mm).padStart(2, '0')}:${ss}` : `${mm}:${ss}`;
 }
 
-// Bar numbers, worked out from where the music starts, the recording's tempo
-// and the beats in a bar, so only roughly right: recordings drift.
-// tune: {start, bpm, beats}. Both return null without a bpm.
-const barLength = tune => (tune?.bpm ? (tune.beats || 4) * 60 / tune.bpm : null);
-
-// barAt(70, {start: 10, bpm: 120, beats: 4}) → 31 (bar 31 begins at 70s)
-export function barAt(seconds, tune) {
-  const length = barLength(tune);
-  if (!length) return null;
-  return Math.max(0, Math.floor((seconds - (tune.start || 0)) / length + 1e-6) + 1);   // 0: before the music
-}
-
-// barTime(31, {start: 10, bpm: 120, beats: 4}) → 70
-export function barTime(bar, tune) {
-  const length = barLength(tune);
-  return length ? (tune.start || 0) + (bar - 1) * length : null;
-}

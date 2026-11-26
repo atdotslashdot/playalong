@@ -51,8 +51,7 @@ site's files:
    | `order`      | optional, old style: `2_05` = set 2, tune 5. Lists page → "Bring in old order numbers" turns these into a gig list. |
    | `bpm`        | the recording's tempo |
    | `target_bpm` | the performance tempo. The tune plays at `target_bpm / bpm` speed. |
-   | `start`      | optional: the seconds into the recording where the music begins. Restart goes back here. |
-   | `beats`      | optional: beats in a bar (default 4) |
+   | `start`      | optional: the seconds into the recording where the music begins (e.g. `7` or `6.5`). Playing and Restart start here. |
    | `id`         | optional: a fixed name for the tune. Lists refer to tunes by `id`, else `file`, else `title`, so give one if you'll rename files. |
 
 3. List your playlists in `playlists.json` in the site's root folder:
@@ -88,13 +87,16 @@ site's files:
 - **↺ Restart** goes back to the start of the music (or the loop start) and plays
   after a count-in; set its length, and a click, under Options.
 - **Loop:** A and B set the loop at the current position, Loop turns it on and off,
-  and the markers on the bar can be dragged.
+  and the markers on the bar can be dragged. A and B are remembered for each
+  tune (in this browser), even with the loop off. **Zoom** shows just the loop on
+  the bar so the markers can be placed exactly, with ◀ ▶ to move A or B by a
+  tenth of a second.
 - **Practising part of a tune:** while a tune plays (from any list), set a loop
   with A and B if you want one, choose a speed, and press **+ Practice**. Pick a
-  practice list (or make a new one), and give it a note like "bridge". Add the
-  same tune as often as you like: each item keeps its own part and speed. Parts
-  can be typed as times (`1:05`) or bars (`b17` to `b24`; bars are worked out
-  from `start`, `bpm` and `beats`, so they're approximate).
+  practice list (or make a new one), and give it a description like "bars 35
+  to 57", shown under the title in the list. Add the same tune as often as you
+  like: each item keeps its own part, speed and description. Parts are times
+  (`1:05` or `1:05.3`); untick Loop to just start from From.
 - **In a practice list:** tap ⋯ on an item to change its part and speed, or clone
   it. If you change the loop or speed while it plays, **Save** keeps the change.
 - **Speed:** − and + change it in steps of 5% of performance tempo; tap the

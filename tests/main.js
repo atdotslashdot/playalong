@@ -1,7 +1,7 @@
 // Tests for the shared code that can run without audio. Not linked from the
 // menu: open tests/ in the browser.
 
-import {toSeconds, toTime, clock, barAt, barTime} from '../shared/time.js';
+import {toSeconds, toTime, clock} from '../shared/time.js';
 import {tuneKeys, performanceRate} from '../shared/library.js';
 import {parseOrder, setsFromOrder} from '../shared/lists.js';
 
@@ -16,11 +16,7 @@ check('toSeconds mm:ss', toSeconds('4:05'), 245);
 check('toTime', toTime(3723.9), '01:02:03');
 check('clock under an hour', clock(185.2), '3:05');
 check('clock over an hour', clock(3723), '1:02:03');
-check('barAt', barAt(70, {start: 10, bpm: 120, beats: 4}), 31);
-check('barAt before the music starts', barAt(5, {start: 10, bpm: 120, beats: 4}), 0);
-check('barTime', barTime(31, {start: 10, bpm: 120, beats: 4}), 70);
-check('barTime round trip, 3 beats', barAt(barTime(17, {start: 2.5, bpm: 96, beats: 3}), {start: 2.5, bpm: 96, beats: 3}), 17);
-check('barAt without a bpm', barAt(70, {start: 0, bpm: null}), null);
+check('toSeconds with tenths', toSeconds('1:05.3'), 65.3);
 
 check('tuneKeys: id, file, title, repeats', tuneKeys([
   {id: 'x', title: 'A'}, {file: 'a.mp3', title: 'B'}, {title: 'C'}, {title: 'C'},

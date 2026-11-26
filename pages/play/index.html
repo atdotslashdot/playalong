@@ -62,12 +62,25 @@
       <button id="set-a" type="button" title="Loop starts here">A</button>
       <button id="set-b" type="button" title="Loop ends here">B</button>
       <button id="loop" type="button" aria-pressed="false">Loop</button>
+      <button id="zoom" type="button" aria-pressed="false" title="Zoom in on the loop, to set A and B exactly">Zoom</button>
       <button id="save-item" type="button" hidden title="Keep this loop and speed for this practice item">Save</button>
       <button id="practise" type="button" title="Add this tune, or the loop, to a practice list">+ Practice</button>
       <span class="speed">
         <button id="slower" type="button" aria-label="Slower">−</button>
         <button id="speed" type="button" title="Tap for performance speed">100%</button>
         <button id="faster" type="button" aria-label="Faster">+</button>
+      </span>
+    </div>
+    <div id="fine" class="controls small" hidden>
+      <span class="fine">A
+        <button type="button" data-nudge="start" data-by="-0.1" aria-label="Loop start earlier">◀</button>
+        <output id="a-time">0:00.0</output>
+        <button type="button" data-nudge="start" data-by="0.1" aria-label="Loop start later">▶</button>
+      </span>
+      <span class="fine">B
+        <button type="button" data-nudge="end" data-by="-0.1" aria-label="Loop end earlier">◀</button>
+        <output id="b-time">0:00.0</output>
+        <button type="button" data-nudge="end" data-by="0.1" aria-label="Loop end later">▶</button>
       </span>
     </div>
   </section>
@@ -87,6 +100,7 @@
   <dialog id="part">
     <form method="dialog" id="part-form">
       <h2 id="part-title">Practise</h2>
+      <label>Description <input name="label" placeholder="e.g. bars 35 to 57, sax soli" maxlength="80"></label>
       <label id="part-target">Add to
         <select name="target"></select>
       </label>
@@ -99,12 +113,12 @@
         <label>From <input name="from" placeholder="start" inputmode="numeric" aria-describedby="part-help"></label>
         <label>To <input name="to" placeholder="end" inputmode="numeric" aria-describedby="part-help"></label>
       </div>
-      <p id="part-help" class="help">Times as 1:05, or bars as b17. Leave To empty to play to the end.
-        With a To, it loops. <span id="part-bars"></span></p>
+      <p id="part-help" class="help">Times as 1:05 or 1:05.3. Leave both empty for the whole tune,
+        or To empty to play on to the end.</p>
+      <label class="inline"><input type="checkbox" name="loop" checked> Loop from From to To</label>
       <label>Speed
         <select name="speed"></select>
       </label>
-      <label>Note <input name="label" placeholder="e.g. bridge, solo, ending" maxlength="80"></label>
       <p id="part-error" class="error" aria-live="polite"></p>
       <div class="part-buttons">
         <button value="cancel" formnovalidate>Cancel</button>

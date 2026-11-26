@@ -2,8 +2,9 @@
 // where it starts, an optional loop, the speed, and a count-in before playing.
 //
 //   const player = new Player(audioElement);
-//   player.load({src, title, start, loopEnd, rate});
-//     start: seconds where playing begins; loopEnd: if given, loop from start to here
+//   player.load({src, title, start, loop, rate});
+//     start: seconds where playing begins; loop: optional {start, end, on}
+//     (the loop points are kept when the loop is off, to turn it back on)
 //   player.play(); player.pause(); player.restart(5, true);
 //
 // Events (player.addEventListener): 'time' (about 30 times a second while
@@ -45,7 +46,7 @@ export class Player extends EventTarget {
   load(item) {
     this.stopCount();
     this.item = item;
-    this.loop = {on: item.loopEnd != null, start: item.start || 0, end: item.loopEnd ?? 0};
+    this.loop = item.loop ? {...item.loop} : {on: false, start: item.start || 0, end: 0};
     this.seekOnLoad = item.start || null;
     this.setRate(item.rate || 1);
     this.audio.src = item.src;
@@ -80,7 +81,7 @@ export class Player extends EventTarget {
 
   setLoop(changes) {
     Object.assign(this.loop, changes);
-    if (this.loop.on && this.duration) {
+    if (this.duration) {
       this.loop.start = Math.min(Math.max(this.loop.start, 0), this.duration);
       this.loop.end = Math.min(Math.max(this.loop.end, this.loop.start + 0.5), this.duration);
     }
