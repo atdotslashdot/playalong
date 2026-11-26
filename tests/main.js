@@ -64,12 +64,33 @@ check('applyEdits: added tune now on the server is dropped', applyEdits(server, 
 check('applyEdits: renamed tune keeps its key through an id',
   tuneKeys(applyEdits(server, {changes: {Two: {title: 'Two (new)', id: 'Two'}}}).tracks), ['one.mp3', 'Two']);
 
-const list = document.getElementById('results');
-for (const {name, ok, detail} of results) {
-  const li = document.createElement('li');
-  li.textContent = `${ok ? '✓' : '✗'} ${name}${detail ? ': ' + detail : ''}`;
-  if (!ok) li.style.color = 'crimson';
-  list.append(li);
+// Show the results (again, after the checks that have to wait).
+function show() {
+  const list = document.getElementById('results');
+  list.replaceChildren?.();
+  for (const {name, ok, detail} of results) {
+    const li = document.createElement('li');
+    li.textContent = `${ok ? '✓' : '✗'} ${name}${detail ? ': ' + detail : ''}`;
+    if (!ok) li.style.color = 'crimson';
+    list.append(li);
+  }
+  const failed = results.filter(r => !r.ok).length;
+  document.getElementById('summary').textContent = failed ? `${failed} of ${results.length} failed` : `All ${results.length} passed`;
 }
-const failed = results.filter(r => !r.ok).length;
-document.getElementById('summary').textContent = failed ? `${failed} of ${results.length} failed` : `All ${results.length} passed`;
+show();
+
+// Lists as files and links.
+import('../shared/share.js').then(async ({listData, readList, encodeLink, decodeLink}) => {
+  const tunes = [{key: 'a.mp3', title: 'Alpha'}, {key: 'b.mp3', title: 'Bravo'}];
+  const list = {id: 'x', name: 'Gig', kind: 'gig', library: 'main', updated: 1, sets: [{name: 'Set 1', items: [{tune: 'a.mp3'}, {tune: 'old-b', from: 5}]}]};
+  const data = listData(list, key => ({'a.mp3': 'Alpha', 'old-b': 'Bravo'})[key]);
+  const read = readList(JSON.parse(JSON.stringify(data)), tunes);
+  check('list file: round trip, renamed tune found by title', read.list.sets[0].items, [{tune: 'a.mp3'}, {tune: 'b.mp3', from: 5}]);
+  check('list file: nothing unmatched', read.unmatched, 0);
+  check('list file: no id or date', 'id' in read.list || 'updated' in read.list, false);
+  check('list link round trip', await decodeLink(await encodeLink(data)), data);
+  let refused = false;
+  try { readList({something: 'else'}); } catch { refused = true; }
+  check('not a list file is refused', refused, true);
+  show();
+});

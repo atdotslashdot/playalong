@@ -3,7 +3,8 @@
 
 import {loadConfig, loadLibrary} from '../../shared/library.js';
 import {downloadBackup, restoreBackup} from '../../shared/backup.js';
-import {chooseFile} from '../../shared/files.js';
+import {chooseFile, download} from '../../shared/files.js';
+import {listFileText, listData, readList, encodeLink, decodeLink} from '../../shared/share.js';
 import {allLists, getList, saveList, deleteList, createList, duplicateList, undo, lastChange,
   setsFromOrder, oldOrder} from '../../shared/lists.js';
 
@@ -71,48 +72,14 @@ function renderList(list) {
       const emptied = getList(list.id);
       emptied.sets = emptied.sets.map(set => ({...set, items: []}));
       saveList(emptied, `empty ${list.name}`);
-      $('backup').addEventListener('click', () => {
-  downloadBackup();
-  message('Backup downloaded.');
-});
-
-$('restore').addEventListener('click', async () => {
-  const text = await chooseFile();
-  if (!text) return;
-  if (!confirm('Replace the lists and settings in this browser with the ones in the backup?')) return;
-  try {
-    const count = restoreBackup(text);
-    render();
-    message(`Restored ${count} items from the backup.`);
-  } catch (error) {
-    message(`Couldn't restore: ${error.message}`);
-  }
-});
-
-render();
+      render();
     }),
+    button('Export', () => exportList(list)),
+    button('Share link', () => shareList(list)),
     button('Delete', () => {
       if (!confirm(`Delete ${list.name}? (Undo can bring it back.)`)) return;
       deleteList(list.id, `delete ${list.name}`);
-      $('backup').addEventListener('click', () => {
-  downloadBackup();
-  message('Backup downloaded.');
-});
-
-$('restore').addEventListener('click', async () => {
-  const text = await chooseFile();
-  if (!text) return;
-  if (!confirm('Replace the lists and settings in this browser with the ones in the backup?')) return;
-  try {
-    const count = restoreBackup(text);
-    render();
-    message(`Restored ${count} items from the backup.`);
-  } catch (error) {
-    message(`Couldn't restore: ${error.message}`);
-  }
-});
-
-render();
+      render();
     }),
   );
   card.append(title, el('p', 'details', details), actions);
@@ -150,51 +117,98 @@ $('import').addEventListener('submit', async event => {
   const list = createList({name: `${entry.title || entry.name} (old order)`, kind: 'gig', library: entry.name, sets: 0});
   list.sets = sets;
   saveList(list, `fill ${list.name}`);
-  $('backup').addEventListener('click', () => {
-  downloadBackup();
-  message('Backup downloaded.');
-});
-
-$('restore').addEventListener('click', async () => {
-  const text = await chooseFile();
-  if (!text) return;
-  if (!confirm('Replace the lists and settings in this browser with the ones in the backup?')) return;
-  try {
-    const count = restoreBackup(text);
-    render();
-    message(`Restored ${count} items from the backup.`);
-  } catch (error) {
-    message(`Couldn't restore: ${error.message}`);
-  }
-});
-
-render();
+  render();
   message(`Made ${list.name} with ${sets.map(set => `${set.name}: ${set.items.length}`).join(', ')}.`);
 });
 
 $('undo').addEventListener('click', () => {
   const last = undo();
   if (last) message(`Undone: ${last.what}`);
-  $('backup').addEventListener('click', () => {
-  downloadBackup();
-  message('Backup downloaded.');
+  render();
 });
 
-$('restore').addEventListener('click', async () => {
+// ---- Export, share and import ----
+
+// Tune titles, so an exported file is readable and finds renamed tunes.
+async function titles(list) {
+  const entry = libraries.find(l => l.name === list.library) || libraries[0];
+  try {
+    const {byKey} = await loadLibrary(entry);
+    return key => byKey.get(key)?.title;
+  } catch {
+    return () => undefined;
+  }
+}
+
+const safeName = name => name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'list';
+
+async function exportList(list) {
+  download(`${safeName(list.name)}.playalong.json`, listFileText(list, await titles(list)));
+  message(`Downloaded ${list.name}. Open the Lists page on another device and use Import to add it there.`);
+}
+
+async function shareList(list) {
+  const code = await encodeLink(listData(list));
+  const url = `${location.origin}${location.pathname}#list=${code}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({title: list.name, text: `playalong list: ${list.name}`, url});
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;   // the share sheet was closed
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    message(`Link to ${list.name} copied: paste it into a message or another browser.`);
+  } catch {
+    prompt('Copy this link:', url);
+  }
+}
+
+// Add a list from an exported file or a link. A list with the same name
+// gets "(2)" added, so nothing is overwritten.
+async function importData(data) {
+  const entry = libraries.find(l => l.name === data?.list?.library) || libraries[0];
+  const {tunes} = await loadLibrary(entry);
+  const {list, unmatched} = readList(data, tunes);
+  const names = new Set(allLists().map(l => l.name));
+  let name = list.name;
+  for (let n = 2; names.has(name); n++) name = `${list.name} (${n})`;
+  const created = createList({name, kind: list.kind, library: entry.name, sets: 0});
+  created.sets = list.sets;
+  saveList(created, `import ${name}`);
+  render();
+  const count = list.sets.reduce((total, set) => total + set.items.length, 0);
+  message(`Added ${name} (${count === 1 ? '1 tune' : `${count} tunes`}).`
+    + (unmatched ? ` ${unmatched} of them aren't in this site's tunes and won't play.` : ''));
+}
+
+$('import-file').addEventListener('click', async () => {
   const text = await chooseFile();
   if (!text) return;
-  if (!confirm('Replace the lists and settings in this browser with the ones in the backup?')) return;
   try {
-    const count = restoreBackup(text);
-    render();
-    message(`Restored ${count} items from the backup.`);
+    await importData(JSON.parse(text));
   } catch (error) {
-    message(`Couldn't restore: ${error.message}`);
+    message(`Couldn't import: ${error.message}`);
   }
 });
 
-render();
-});
+// Opened from a shared link: offer to add the list.
+async function importFromLink() {
+  const match = location.hash.match(/^#list=(.+)$/);
+  if (!match) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const data = await decodeLink(match[1]);
+    const count = (data.list?.sets || []).reduce((total, set) => total + (set.items?.length || 0), 0);
+    if (confirm(`Add the list “${data.list?.name}” (${count} tunes) to this browser?`)) await importData(data);
+  } catch (error) {
+    message(`Couldn't open that link: ${error.message}`);
+  }
+}
+
+// ---- Backup ----
 
 $('backup').addEventListener('click', () => {
   downloadBackup();
@@ -215,3 +229,4 @@ $('restore').addEventListener('click', async () => {
 });
 
 render();
+importFromLink();

@@ -23,6 +23,7 @@ shared/player.js        plays a tune: start point, loop, speed, count-in
 shared/storage.js       safe use of the browser's storage
 shared/files.js         downloading a file, and reading one you choose
 shared/backup.js        everything kept in the browser, as one file
+shared/share.js         one list as a file or a link, and reading it back
 shared/time.js          times in seconds ↔ "1:02:03"
 tests/                  open in the browser to check the shared code
 playlists.example.json  example list of libraries (used if playlists.json is missing)
@@ -82,6 +83,12 @@ site's files:
   make them permanent press **Download tunes file** and copy the file to the
   server in place of the old one. Once the server has them, the browser forgets
   its copy by itself.
+- **Moving or sharing a list (Lists page):** **Export** downloads one list as a
+  file, and **Import a list from a file…** adds it in another browser. **Share
+  link** gives a link (on a phone, the share menu) that opens the Lists page and
+  offers to add the list. An imported list is always added as a new list (a
+  name already in use gets "(2)"), so nothing is overwritten; tunes are matched
+  by their key, then by title.
 - **Backup (Lists page):** download everything kept in this browser as one file,
   and restore it later or on another device.
 
