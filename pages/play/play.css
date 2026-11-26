@@ -78,3 +78,15 @@ dialog form { display: block; margin: 0; }
 .pick.missing .title { color: var(--muted); }
 .stack { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .75rem; }
 #add-all { width: 100%; margin-bottom: .5rem; }
+
+/* The practice dialog. */
+#part-form label { display: flex; flex-direction: column; gap: .25rem; margin-bottom: .6rem; }
+#part-form input, #part-form select { min-height: 2.75rem; }
+.part-times { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.part-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
+.part-buttons button { flex: 1; }
+.help { margin: -.25rem 0 .6rem; color: var(--muted); font-size: .9rem; }
+.error { min-height: 1em; margin: 0 0 .5rem; color: crimson; }
+.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.item-main .note { display: block; color: var(--muted); font-size: .85rem; font-weight: 400; }
+#save-item { border-color: var(--accent); font-weight: 600; }

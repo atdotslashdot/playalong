@@ -62,6 +62,8 @@
       <button id="set-a" type="button" title="Loop starts here">A</button>
       <button id="set-b" type="button" title="Loop ends here">B</button>
       <button id="loop" type="button" aria-pressed="false">Loop</button>
+      <button id="save-item" type="button" hidden title="Keep this loop and speed for this practice item">Save</button>
+      <button id="practise" type="button" title="Add this tune, or the loop, to a practice list">+ Practice</button>
       <span class="speed">
         <button id="slower" type="button" aria-label="Slower">−</button>
         <button id="speed" type="button" title="Tap for performance speed">100%</button>
@@ -79,6 +81,36 @@
     <input id="picker-search" type="search" placeholder="Search tunes" aria-label="Search tunes">
     <button id="add-all" type="button" title="Add every tune shown below that isn't in the list yet">Add all</button>
     <ul id="picker-list"></ul>
+  </dialog>
+
+  <!-- Adding a tune to a practice list, or changing a practice item. -->
+  <dialog id="part">
+    <form method="dialog" id="part-form">
+      <h2 id="part-title">Practise</h2>
+      <label id="part-target">Add to
+        <select name="target"></select>
+      </label>
+      <label id="part-new-name">Name of the new list <input name="newname" placeholder="Practice" maxlength="80"></label>
+      <div class="part-buttons">
+        <button type="button" id="part-whole">Whole tune</button>
+        <button type="button" id="part-loop">Use the loop</button>
+      </div>
+      <div class="part-times">
+        <label>From <input name="from" placeholder="start" inputmode="numeric" aria-describedby="part-help"></label>
+        <label>To <input name="to" placeholder="end" inputmode="numeric" aria-describedby="part-help"></label>
+      </div>
+      <p id="part-help" class="help">Times as 1:05, or bars as b17. Leave To empty to play to the end.
+        With a To, it loops. <span id="part-bars"></span></p>
+      <label>Speed
+        <select name="speed"></select>
+      </label>
+      <label>Note <input name="label" placeholder="e.g. bridge, solo, ending" maxlength="80"></label>
+      <p id="part-error" class="error" aria-live="polite"></p>
+      <div class="part-buttons">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="ok" id="part-ok" class="primary">Add</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- What to do with one item in edit mode. -->

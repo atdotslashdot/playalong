@@ -89,6 +89,14 @@ site's files:
   after a count-in; set its length, and a click, under Options.
 - **Loop:** A and B set the loop at the current position, Loop turns it on and off,
   and the markers on the bar can be dragged.
+- **Practising part of a tune:** while a tune plays (from any list), set a loop
+  with A and B if you want one, choose a speed, and press **+ Practice**. Pick a
+  practice list (or make a new one), and give it a note like "bridge". Add the
+  same tune as often as you like: each item keeps its own part and speed. Parts
+  can be typed as times (`1:05`) or bars (`b17` to `b24`; bars are worked out
+  from `start`, `bpm` and `beats`, so they're approximate).
+- **In a practice list:** tap ⋯ on an item to change its part and speed, or clone
+  it. If you change the loop or speed while it plays, **Save** keeps the change.
 - **Speed:** − and + change it in steps of 5% of performance tempo; tap the
   percentage to go back to 100%.
 
