@@ -9,14 +9,10 @@
 // level only). Its pages also show those pages as tabs under the menu. A page
 // can be listed in more than one place (see "place" below).
 
-export const title = 'applib';
+export const title = 'playalong';
 
 export const pages = [
-  {title: 'Hello', path: 'pages/hello/'},
-  {title: 'Examples', items: [
-    {title: 'Form', path: 'pages/form/'},
-    {title: 'Hello', path: 'pages/hello/'},
-  ]},
+  {title: 'Player', path: 'pages/player/'},
 ];
 
 // The site's root folder, worked out from where this file is, so the site

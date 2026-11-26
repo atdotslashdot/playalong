@@ -1,0 +1,38 @@
+/* The Player page's own styles: the controls bar that stays at the top while
+   the playlist scrolls, the loop markers over the audio bar, and the table. */
+
+#toolbar { position: sticky; top: 0; z-index: 2; padding: .5rem 16px; background: var(--surface);
+  border-bottom: 1px solid var(--border); }
+#toolbar .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: .35rem 0; }
+#toolbar form { display: block; margin: 0; }
+#toolbar label.inline { display: flex; align-items: center; gap: .4rem; }
+#status { margin: .35rem 0; font-weight: 600; }
+#rate { width: min(18rem, 50vw); }
+#rate-value { min-width: 2.5rem; font-variant-numeric: tabular-nums; }
+
+/* The loop: a bar and two handles drawn over the bottom of the audio player. */
+#loop-area { position: relative; }
+#loop-area audio { display: block; width: 100%; }
+#loop-highlight { position: absolute; bottom: 2px; height: 5px; border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 55%, transparent); pointer-events: none; }
+.handle { position: absolute; bottom: -4px; width: 14px; height: 20px; margin-left: -7px; border-radius: 3px;
+  background: var(--accent); cursor: ew-resize; touch-action: none; }
+[hidden] { display: none !important; }
+
+/* The playlist. */
+#playlist { width: 100%; border-collapse: collapse; }
+#playlist th, #playlist td { padding: .4rem .5rem; text-align: left; border-bottom: 1px solid var(--border); }
+#playlist th button { padding: 0; border: 0; background: none; font-weight: 600; color: var(--accent); }
+#playlist th[aria-sort="ascending"] button::after { content: " ▲"; }
+#playlist th[aria-sort="descending"] button::after { content: " ▼"; }
+#playlist td.title { cursor: pointer; color: var(--accent); }
+#playlist td.order { min-width: 4rem; }
+#playlist td.order:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+#playlist .missing { color: var(--muted); opacity: .6; }
+#playlist td.title.missing { cursor: default; }
+#playlist tr.playing td { background: var(--accent-soft); font-weight: 600; }
+
+/* On a phone the bpm columns take too much room; the speed is still applied. */
+@media (max-width: 30rem) {
+  #playlist th:nth-child(3), #playlist td:nth-child(3) { display: none; }
+}

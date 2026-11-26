@@ -1,0 +1,5 @@
+{
+  "playlists": [
+    {"name": "example", "title": "Example playlist", "file": "example.json"}
+  ]
+}

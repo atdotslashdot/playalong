@@ -1,0 +1,3 @@
+# Your own recordings and playlists stay out of git (see README.md).
+*.mp3
+playlists.json
