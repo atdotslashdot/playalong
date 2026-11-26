@@ -1,21 +1,29 @@
 # playalong
 
-A web page for practising along to recordings. Pick a playlist and click a tune
-to play it. Each tune can play at the tempo you want to practise at. When it
-ends, the next one starts. You can loop a section and slow it down.
+A web page for practising and gigging along to recordings. Make gig set lists
+(split into sets, in the order you'll play them) and practice lists, then play
+through them. Each tune plays at its performance tempo, and you can loop a
+section and slow it down. It works on a phone.
 
-It is plain JavaScript, HTML and CSS, with nothing to install or build. It
-started from [applib](https://github.com/atdotslashdot/applib).
+It is plain JavaScript, HTML and CSS, with nothing to install or build, and no
+server code: your lists are kept in your browser. It started from
+[applib](https://github.com/atdotslashdot/applib).
 
 ```
-index.html              forwards to the player
-pages/player/           the player page
+index.html              forwards to the Play page
+pages/play/             play a list; edit it (add tunes, drag to reorder)
+pages/lists/            make, copy, rename, empty and delete lists
 site.js                 the site name and menu
 style.css               styles shared by every page
-settings.js             remembers the chosen playlist (and puts it in the address)
-shared/                 code used by more than one page
-playlists.example.json  example list of playlists (used if playlists.json is missing)
-example.json            an example playlist
+settings.js             remembers a page's settings (and puts them in the address)
+shared/library.js       loads playlists.json and the tunes
+shared/lists.js         your lists, saved in the browser, with undo
+shared/player.js        plays a tune: start point, loop, speed, count-in
+shared/storage.js       safe use of the browser's storage
+shared/time.js          times in seconds ↔ "1:02:03"
+tests/                  open in the browser to check the shared code
+playlists.example.json  example list of libraries (used if playlists.json is missing)
+example.json            an example library of tunes
 ```
 
 ## Adding your own music
@@ -40,9 +48,12 @@ site's files:
    |--------------|---------|
    | `title`      | shown in the list |
    | `file`       | the recording, relative to the playlist file. If there's no file, the tune is greyed out and skipped. |
-   | `order`      | the starting play order. It sorts as text, with numbers in numeric order (`1_05`, `2_01`, `9999` all work). |
+   | `order`      | optional, old style: `2_05` = set 2, tune 5. Lists page → "Bring in old order numbers" turns these into a gig list. |
    | `bpm`        | the recording's tempo |
-   | `target_bpm` | the tempo to practise at. The tune plays at `target_bpm / bpm` speed. |
+   | `target_bpm` | the performance tempo. The tune plays at `target_bpm / bpm` speed. |
+   | `start`      | optional: the seconds into the recording where the music begins. Restart goes back here. |
+   | `beats`      | optional: beats in a bar (default 4) |
+   | `id`         | optional: a fixed name for the tune. Lists refer to tunes by `id`, else `file`, else `title`, so give one if you'll rename files. |
 
 3. List your playlists in `playlists.json` in the site's root folder:
 
@@ -54,22 +65,27 @@ site's files:
    }
    ```
 
-   `name` appears in the address (`?list=standards`). Two optional settings:
-   - `"targetBpmField": "my_bpm"` reads the target tempo from a field with another name.
-   - `"importOldOrder": true` brings in order numbers that an earlier version of
-     this page saved in the browser under `uidValues`, stored by row number.
+   `name` is how your lists refer to the library, so don't change it. Two optional settings:
+   - `"targetBpmField": "my_bpm"` reads the performance tempo from a field with another name.
+   - `"importOldOrder": true` lets "Bring in old order numbers" also use numbers that
+     an earlier version of this page saved in the browser under `uidValues`.
 
-## Using the player
+## Using it
 
-- Click a tune's title to play it. Click a column heading to sort, and type in
-  Search to filter. "Next" means the next tune shown, in the order shown.
-- **Order**: click a number to edit it, then press **Save order** to keep it in
-  this browser (each playlist separately). **Set all to ZZZZ** pushes every tune
-  to the end, so you only need to number the ones you want.
-- **Loop**: press Loop start and Loop end while the tune plays, or type the times,
-  or drag the markers on the audio bar. **Restart** goes back to the loop start
-  and plays after a 5-second count-in.
-- **Speed** changes the playback speed without changing the pitch.
+- **Lists page:** make a gig set list (choose 1–3 sets) or a practice list. Copy
+  last gig's list to start the next one, or Empty a list to start again. Every
+  change is saved at once; **Undo** puts back the last change.
+- **Play page, Edit:** add tunes to each set, drag ≡ to reorder (also between
+  sets), or use ⋯ to move or remove a tune. Press Done when finished.
+- **Playing:** tap a tune. When it ends the next one starts (or waits, with
+  Options → Stop after each tune). ⏮ goes back to the start of the tune, then to
+  the one before.
+- **↺ Restart** goes back to the start of the music (or the loop start) and plays
+  after a count-in; set its length, and a click, under Options.
+- **Loop:** A and B set the loop at the current position, Loop turns it on and off,
+  and the markers on the bar can be dragged.
+- **Speed:** − and + change it in steps of 5% of performance tempo; tap the
+  percentage to go back to 100%.
 
 ## Browser caching
 

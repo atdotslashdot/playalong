@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Play · playalong</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="play.css">
+  <script type="module" src="../../site.js"></script>
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <nav id="menu"></nav>
+
+  <main>
+    <form id="settings">
+      <label class="list-choice">List <select name="list"></select></label>
+      <details class="options">
+        <summary>Options</summary>
+        <label class="inline">Count-in
+          <select name="countin">
+            <option value="0">none</option><option>1</option><option>2</option><option>3</option>
+            <option>4</option><option selected>5</option><option>6</option><option>8</option>
+          </select> seconds
+        </label>
+        <label class="inline"><input type="checkbox" name="click" value="on"> Click during count-in</label>
+        <label class="inline"><input type="checkbox" name="stop" value="on"> Stop after each tune</label>
+      </details>
+    </form>
+
+    <div class="list-head">
+      <h1 id="list-name">Play</h1>
+      <button id="edit" type="button" aria-pressed="false">Edit</button>
+      <button id="undo" type="button" hidden>Undo</button>
+    </div>
+    <p id="message" aria-live="polite"></p>
+    <div id="sets"></div>
+    <p id="add-set-row" hidden><button id="add-set" type="button">+ Add a set</button></p>
+  </main>
+
+  <!-- The player, fixed to the bottom of the screen. -->
+  <section id="player" aria-label="Player">
+    <audio preload="metadata"></audio>
+    <div class="now">
+      <span id="now-title">Nothing playing</span>
+      <span id="now-time">0:00 / 0:00</span>
+    </div>
+    <div id="bar" role="slider" aria-label="Position" tabindex="0">
+      <div id="bar-loop"></div>
+      <div id="bar-fill"></div>
+      <div id="mark-start" class="mark" title="Loop start: drag to move"></div>
+      <div id="mark-end" class="mark" title="Loop end: drag to move"></div>
+    </div>
+    <div class="controls">
+      <button id="prev" type="button" aria-label="Previous tune">⏮</button>
+      <button id="restart" type="button" aria-label="Restart with count-in">↺</button>
+      <button id="play" type="button" class="big" aria-label="Play">▶</button>
+      <button id="next" type="button" aria-label="Next tune">⏭</button>
+    </div>
+    <div class="controls small">
+      <button id="set-a" type="button" title="Loop starts here">A</button>
+      <button id="set-b" type="button" title="Loop ends here">B</button>
+      <button id="loop" type="button" aria-pressed="false">Loop</button>
+      <span class="speed">
+        <button id="slower" type="button" aria-label="Slower">−</button>
+        <button id="speed" type="button" title="Tap for performance speed">100%</button>
+        <button id="faster" type="button" aria-label="Faster">+</button>
+      </span>
+    </div>
+  </section>
+
+  <!-- Choosing tunes to add to a set. -->
+  <dialog id="picker">
+    <form method="dialog" class="dialog-head">
+      <h2 id="picker-title">Add tunes</h2>
+      <button value="done">Done</button>
+    </form>
+    <input id="picker-search" type="search" placeholder="Search tunes" aria-label="Search tunes">
+    <ul id="picker-list"></ul>
+  </dialog>
+
+  <!-- What to do with one item in edit mode. -->
+  <dialog id="item-menu">
+    <form method="dialog">
+      <h2 id="item-menu-title"></h2>
+      <div id="item-menu-actions" class="stack"></div>
+      <button value="cancel">Cancel</button>
+    </form>
+  </dialog>
+</body>
+</html>

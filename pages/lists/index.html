@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lists · playalong</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="lists.css">
+  <script type="module" src="../../site.js"></script>
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <nav id="menu"></nav>
+  <main>
+    <div class="head">
+      <h1>Lists</h1>
+      <button id="undo" type="button" hidden>Undo</button>
+    </div>
+    <p class="note">Your lists are kept in this browser.</p>
+    <p id="message" aria-live="polite"></p>
+
+    <div id="lists"></div>
+
+    <h2>New list</h2>
+    <form id="new" class="panel">
+      <label>Name <input name="name" required maxlength="80"></label>
+      <fieldset>
+        <legend>Kind</legend>
+        <label class="inline"><input type="radio" name="kind" value="gig" checked> Gig set list</label>
+        <label class="inline"><input type="radio" name="kind" value="practice"> Practice list</label>
+      </fieldset>
+      <label>Sets
+        <select name="sets"><option>1</option><option selected>2</option><option>3</option></select>
+      </label>
+      <label id="library-choice">Tunes from <select name="library"></select></label>
+      <div><button type="submit">Make the list</button></div>
+    </form>
+
+    <h2>Bring in old order numbers</h2>
+    <form id="import" class="panel">
+      <p>Makes a gig list from the order numbers used by the first version of this page.
+        <code>2_05</code> becomes Set 2, tune 5. Tunes numbered <code>9999…</code> or <code>ZZZZ</code> are left out.</p>
+      <label>From <select name="library"></select></label>
+      <div><button type="submit">Make a gig list from them</button></div>
+    </form>
+  </main>
+</body>
+</html>

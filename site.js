@@ -12,7 +12,8 @@
 export const title = 'playalong';
 
 export const pages = [
-  {title: 'Player', path: 'pages/player/'},
+  {title: 'Play', path: 'pages/play/'},
+  {title: 'Lists', path: 'pages/lists/'},
 ];
 
 // The site's root folder, worked out from where this file is, so the site

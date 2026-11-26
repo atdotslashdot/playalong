@@ -1,0 +1,125 @@
+// The Lists page: make, copy, rename and delete your gig set lists and
+// practice lists (kept in this browser by shared/lists.js).
+
+import {loadConfig, loadLibrary} from '../../shared/library.js';
+import {allLists, getList, saveList, deleteList, createList, duplicateList, undo, lastChange,
+  setsFromOrder, oldOrder} from '../../shared/lists.js';
+
+const $ = id => document.getElementById(id);
+const config = await loadConfig();
+const libraries = config.playlists || [];
+const libraryTitle = name => libraries.find(l => l.name === name)?.title || name;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function button(text, run) {
+  const node = el('button', '', text);
+  node.type = 'button';
+  node.addEventListener('click', run);
+  return node;
+}
+
+const message = text => { $('message').textContent = text; };
+const playLink = list => `../play/?list=${encodeURIComponent(list.id)}`;
+const today = () => new Date().toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
+
+for (const select of document.querySelectorAll('select[name=library]')) {
+  for (const entry of libraries) select.add(new Option(entry.title || entry.name, entry.name));
+}
+// With only one library there's nothing to choose.
+$('library-choice').hidden = libraries.length < 2;
+
+function render() {
+  const lists = allLists();
+  if (!lists.length) {
+    $('lists').replaceChildren(el('p', 'note', 'No lists yet: make one below.'));
+  } else {
+    $('lists').replaceChildren(...lists.map(renderList));
+  }
+  const last = lastChange();
+  $('undo').hidden = !last;
+  if (last) $('undo').textContent = `Undo ${last.what}`;
+}
+
+function renderList(list) {
+  const card = el('article', 'card');
+  const title = el('a', 'name', list.name);
+  title.href = playLink(list);
+  const tunes = list.sets.reduce((total, set) => total + set.items.length, 0);
+  const sets = list.sets.length === 1 ? '' : ` in ${list.sets.length} sets`;
+  const details = `${list.kind === 'gig' ? 'Gig' : 'Practice'} · ${tunes === 1 ? '1 tune' : `${tunes} tunes`}${sets}`
+    + (libraries.length > 1 ? ` · ${libraryTitle(list.library)}` : '');
+  const actions = el('div', 'actions');
+  actions.append(
+    button('Copy', () => {
+      const name = prompt('Name for the copy', `${list.name} (copy)`)?.trim();
+      if (name) { duplicateList(list.id, name); render(); message(`Made ${name}.`); }
+    }),
+    button('Rename', () => {
+      const name = prompt('New name', list.name)?.trim();
+      if (name) { saveList({...getList(list.id), name}, `rename ${name}`); render(); }
+    }),
+    button('Empty', () => {
+      if (!confirm(`Take every tune out of ${list.name}? (Undo can bring them back.)`)) return;
+      const emptied = getList(list.id);
+      emptied.sets = emptied.sets.map(set => ({...set, items: []}));
+      saveList(emptied, `empty ${list.name}`);
+      render();
+    }),
+    button('Delete', () => {
+      if (!confirm(`Delete ${list.name}? (Undo can bring it back.)`)) return;
+      deleteList(list.id, `delete ${list.name}`);
+      render();
+    }),
+  );
+  card.append(title, el('p', 'details', details), actions);
+  return card;
+}
+
+// Gig lists usually have 2 or 3 sets; practice lists usually one.
+const form = $('new');
+form.elements.name.placeholder = `Gig ${today()}`;
+form.addEventListener('change', event => {
+  if (event.target.name !== 'kind') return;
+  const gig = form.elements.kind.value === 'gig';
+  form.elements.sets.value = gig ? '2' : '1';
+  form.elements.name.placeholder = gig ? `Gig ${today()}` : 'Practice';
+});
+form.elements.name.required = false;
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const name = form.elements.name.value.trim() || form.elements.name.placeholder;
+  const list = createList({
+    name,
+    kind: form.elements.kind.value,
+    sets: Number(form.elements.sets.value),
+    library: form.elements.library.value || libraries[0]?.name,
+  });
+  location.href = playLink(list) + '&edit=1';
+});
+
+$('import').addEventListener('submit', async event => {
+  event.preventDefault();
+  const entry = libraries.find(l => l.name === event.target.elements.library.value) || libraries[0];
+  const {tunes} = await loadLibrary(entry);
+  const sets = setsFromOrder(tunes, oldOrder(entry, tunes));
+  if (!sets.length) return message('No order numbers found to bring in.');
+  const list = createList({name: `${entry.title || entry.name} (old order)`, kind: 'gig', library: entry.name, sets: 0});
+  list.sets = sets;
+  saveList(list, `fill ${list.name}`);
+  render();
+  message(`Made ${list.name} with ${sets.map(set => `${set.name}: ${set.items.length}`).join(', ')}.`);
+});
+
+$('undo').addEventListener('click', () => {
+  const last = undo();
+  if (last) message(`Undone: ${last.what}`);
+  render();
+});
+
+render();

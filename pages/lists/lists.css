@@ -1,0 +1,16 @@
+/* The Lists page: one card per list, and the forms for new lists. */
+
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.note { color: var(--muted); margin: .25rem 0; }
+#message { min-height: 1.5em; }
+button { min-height: 2.75rem; }
+
+#lists { display: grid; gap: .75rem; margin-bottom: 1.5rem; }
+.card { padding: .75rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.card .name { display: block; font-size: 1.15rem; font-weight: 600; padding: .25rem 0; }
+.card .details { margin: 0 0 .5rem; color: var(--muted); }
+.card .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+h2 { font-size: 1.2rem; margin: 1.5rem 0 .5rem; }
+.panel p { grid-column: 1 / -1; margin: 0; }
+[hidden] { display: none !important; }

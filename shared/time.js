@@ -1,5 +1,5 @@
-// shared/time.js — converting between seconds and "hh:mm:ss", the format
-// used by <input type="time" step="1">.
+// shared/time.js — converting between seconds and the ways times are written:
+// "hh:mm:ss" (as used by <input type="time" step="1">) and "m:ss" for display.
 
 // toSeconds('01:02:03') → 3723. Also accepts 'mm:ss' and plain seconds.
 export function toSeconds(text) {
@@ -11,4 +11,12 @@ export function toTime(seconds) {
   const whole = Math.max(0, Math.floor(seconds || 0));
   const pad = n => String(n).padStart(2, '0');
   return `${pad(Math.floor(whole / 3600))}:${pad(Math.floor(whole / 60) % 60)}:${pad(whole % 60)}`;
+}
+
+// clock(185.2) → '3:05', for showing times on screen.
+export function clock(seconds) {
+  const whole = Math.max(0, Math.floor(seconds || 0));
+  const hours = Math.floor(whole / 3600);
+  const mm = Math.floor(whole / 60) % 60, ss = String(whole % 60).padStart(2, '0');
+  return hours ? `${hours}:${String(mm).padStart(2, '0')}:${ss}` : `${mm}:${ss}`;
 }
