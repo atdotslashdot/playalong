@@ -155,7 +155,30 @@ function findRows() {
   $('find-count').textContent = words ? (shown ? `${shown} found` : 'none found') : '';
 }
 
-$('find').addEventListener('input', findRows);
+$('find').addEventListener('input', () => {
+  findRows();
+  scrollToFind();
+});
+
+// While the search box has the keyboard, hide the player and keep the box at
+// the top of the screen. Taking it away again waits a moment, so a tap on a
+// result isn't caught by the player bar coming back under the finger.
+let findTimer;
+let findTop = 0;   // where the search box sits on the page (measured before it's pinned)
+function scrollToFind() {
+  if (document.body.classList.contains('finding')) scrollTo({top: findTop});
+}
+$('find').addEventListener('focus', () => {
+  clearTimeout(findTimer);
+  if (!document.body.classList.contains('finding')) {
+    findTop = $('find').closest('.find-row').getBoundingClientRect().top + scrollY - 8;
+  }
+  document.body.classList.add('finding');
+  setTimeout(scrollToFind, 300);   // after the keyboard has opened
+});
+$('find').addEventListener('blur', () => {
+  findTimer = setTimeout(() => document.body.classList.remove('finding'), 400);
+});
 $('find').addEventListener('keydown', event => {
   if (event.key === 'Escape') { $('find').value = ''; findRows(); }
 });
