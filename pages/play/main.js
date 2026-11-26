@@ -3,10 +3,14 @@
 //
 // Lists are made on the Lists page and kept in this browser (shared/lists.js).
 // The tunes come from the library the list belongs to (shared/library.js).
+// Each library also appears as "All tunes A–Z": every tune in the library,
+// made fresh each time, so new tunes appear in it by themselves.
+// Every list remembers the last tune played, to carry on from there.
 
 import {rememberSettings} from '../../settings.js';
 import {loadConfig, loadLibrary, performanceRate, byTitle} from '../../shared/library.js';
 import {allLists, getList, saveList, undo, lastChange} from '../../shared/lists.js';
+import {load, save} from '../../shared/storage.js';
 import {Player} from '../../shared/player.js';
 import {clock} from '../../shared/time.js';
 
@@ -42,17 +46,32 @@ const rowOf = new Map();   // item → its <li>
 const form = $('settings');
 const select = form.elements.list;
 for (const saved of allLists()) select.add(new Option(saved.name, saved.id));
+for (const entry of libraries) {
+  select.add(new Option(libraries.length > 1 ? `All tunes A–Z: ${entry.title || entry.name}` : 'All tunes A–Z', 'all:' + entry.name));
+}
+
+// A list from storage, or the "All tunes" list of a library (its tunes are
+// filled in once the library has loaded).
+function findList(id) {
+  if (!id?.startsWith('all:')) return getList(id);
+  const entry = libraries.find(l => 'all:' + l.name === id);
+  return entry && {id, name: 'All tunes A–Z', kind: 'all', library: entry.name, sets: []};
+}
 
 const settings = () => ({
   countIn: Number(form.elements.countin.value),
   click: form.elements.click.checked,
   stop: form.elements.stop.checked,
+  hide: form.elements.hide.checked,
 });
 
-rememberSettings(form, {onChange: () => { if (select.value !== (list?.id ?? '')) openList(select.value); }});
+rememberSettings(form, {onChange: () => {
+  if (select.value !== (list?.id ?? '')) openList(select.value);
+  else if (list) render();
+}});
 
 async function openList(id) {
-  const chosen = id && getList(id);
+  const chosen = id && findList(id);
   if (!chosen) return showEmpty();
   const entry = libraries.find(l => l.name === chosen.library) || libraries[0];
   try {
@@ -61,9 +80,21 @@ async function openList(id) {
     message(`Couldn't load the tunes: ${error.message}`);
     return;
   }
+  if (chosen.kind === 'all') {
+    chosen.sets = [{name: 'A–Z', items: [...library.tunes].sort(byTitle).map(tune => ({tune: tune.key}))}];
+  }
   list = chosen;
   current = null;
+  if (list.kind === 'all') editing = false;
   render();
+  // Carry on from the last tune played in this list.
+  const items = list.sets.flatMap(set => set.items);
+  const last = load('position:' + list.id, null);
+  const item = last && (items[last.index]?.tune === last.tune ? items[last.index] : items.find(i => i.tune === last.tune));
+  if (item && library.byKey.get(item.tune)?.src) {
+    playItem(item, {autoplay: false});
+    message(`Carry on from ${titleOf(item)}: press ▶.`);
+  }
 }
 
 function showEmpty() {
@@ -84,7 +115,7 @@ function message(text) { $('message').textContent = text; }
 
 function render() {
   $('list-name').textContent = list.name;
-  $('edit').hidden = false;
+  $('edit').hidden = list.kind === 'all';
   $('edit').textContent = editing ? 'Done' : 'Edit';
   $('edit').setAttribute('aria-pressed', editing);
   document.body.classList.toggle('editing', editing);
@@ -104,7 +135,8 @@ function renderSet(set, s) {
     if (!set.items.length && list.sets.length > 1) head.append(button('Remove', 'remove-set'));
   }
   const items = el('ol', 'items');
-  items.append(...set.items.map((item, i) => renderItem(item, i)));
+  const shown = settings().hide && !editing ? set.items.filter(item => library.byKey.get(item.tune)?.src) : set.items;
+  items.append(...shown.map((item, i) => renderItem(item, i)));
   section.append(head, items);
   if (editing) section.append(button('+ Add tunes', 'add-tunes'));
   else if (!set.items.length) section.append(el('p', 'hint', 'No tunes yet: press Edit to add some.'));
@@ -192,7 +224,7 @@ $('add-set').addEventListener('click', () => {
 // ---- Undo ----
 
 function showUndo() {
-  const last = lastChange();
+  const last = list?.kind === 'all' ? null : lastChange();
   $('undo').hidden = !last;
   if (last) $('undo').textContent = `Undo ${last.what}`;
 }
@@ -292,6 +324,7 @@ function applyDragOrder() {
 // ---- Adding tunes ----
 
 let pickerSet = 0;
+let pickerShown = [];   // tunes in the picker not yet in the list
 
 function openPicker(s) {
   pickerSet = s;
@@ -307,6 +340,9 @@ function renderPicker() {
   const used = new Map();
   list.sets.forEach(set => set.items.forEach(item => used.set(item.tune, set.name)));
   const tunes = [...library.tunes].sort(byTitle).filter(tune => !words || tune.title.toLowerCase().includes(words));
+  pickerShown = tunes.filter(tune => !used.has(tune.key));
+  $('add-all').textContent = `Add all ${pickerShown.length} not in the list`;
+  $('add-all').hidden = !pickerShown.length;
   $('picker-list').replaceChildren(...tunes.map(tune => {
     const li = el('li');
     const b = button(null, 'pick');
@@ -319,6 +355,13 @@ function renderPicker() {
 }
 
 $('picker-search').addEventListener('input', renderPicker);
+$('add-all').addEventListener('click', () => {
+  const count = pickerShown.length;
+  if (count > 10 && !confirm(`Add ${count} tunes to ${list.sets[pickerSet].name}?`)) return;
+  list.sets[pickerSet].items.push(...pickerShown.map(tune => ({tune: tune.key})));
+  saveAndKeep(`add ${count} tunes`);
+  renderPicker();
+});
 $('picker-list').addEventListener('click', event => {
   const key = event.target.closest('.pick')?.dataset.key;
   if (!key) return;
@@ -339,6 +382,8 @@ function playItem(item, {autoplay = true} = {}) {
   }
   current = item;
   speed = 1;
+  const flat = list.sets.flatMap(set => set.items);
+  save('position:' + list.id, {tune: item.tune, index: flat.indexOf(item)});
   for (const [other, row] of rowOf) row.classList.toggle('playing', other === item);
   rowOf.get(item)?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
   message('');

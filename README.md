@@ -75,7 +75,12 @@ site's files:
 - **Lists page:** make a gig set list (choose 1–3 sets) or a practice list. Copy
   last gig's list to start the next one, or Empty a list to start again. Every
   change is saved at once; **Undo** puts back the last change.
-- **Play page, Edit:** add tunes to each set, drag ≡ to reorder (also between
+- **All tunes A–Z:** every library also appears in the Play page's list menu as
+  "All tunes A–Z", made fresh from the library file each time, so tunes you add
+  to the file show up by themselves. Options → Hide tunes with no recording.
+- **Carrying on:** every list remembers the last tune you played; open it again
+  and that tune is ready, so press ▶ to carry on down the list.
+- **Play page, Edit:** add tunes to each set (search, then "Add all" adds every tune shown), drag ≡ to reorder (also between
   sets), or use ⋯ to move or remove a tune. Press Done when finished.
 - **Playing:** tap a tune. When it ends the next one starts (or waits, with
   Options → Stop after each tune). ⏮ goes back to the start of the tune, then to
