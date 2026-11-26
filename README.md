@@ -89,7 +89,8 @@ site's files:
 - **Loop:** A and B set the loop at the current position, Loop turns it on and off,
   and the markers on the bar can be dragged. A and B are remembered for each
   tune (in this browser), even with the loop off. Under the bar, A and B's
-  times can be typed or moved a tenth of a second with ◀ ▶. **Zoom in** makes
+  times can be typed or moved a tenth of a second with ◀ ▶ (hold one down to
+  keep moving). **Zoom in** makes
   the bar show just the loop (its start and end times are shown under it), so
   the markers can be dragged exactly.
 - **Practising part of a tune:** while a tune plays (from any list), set a loop

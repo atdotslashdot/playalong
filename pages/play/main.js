@@ -607,16 +607,47 @@ $('zoom').addEventListener('click', () => {
   showTime();
 });
 
-$('fine').addEventListener('click', event => {
-  const nudge = event.target.closest('[data-nudge]');
-  if (!nudge) return;
-  const which = nudge.dataset.nudge;
-  const value = player.loop[which] + Number(nudge.dataset.by);
+// ◀ ▶ move A or B a tenth of a second. Holding one down keeps moving it
+// (a second for each second held); the loop is saved, and you hear the new
+// point, when you let go.
+function nudge(which, by) {
+  const value = player.loop[which] + by;
   player.setLoop(which === 'start' ? {start: Math.min(value, player.loop.end - 0.5)} : {end: Math.max(value, player.loop.start + 0.5)});
   loopSet = true;
+}
+
+function nudged(which) {
   rememberLoop();
   // Go to just before the point moved, to hear it.
   player.seek(which === 'start' ? player.loop.start : Math.max(player.loop.start, player.loop.end - 2));
+}
+
+$('fine').addEventListener('pointerdown', event => {
+  const control = event.target.closest('[data-nudge]');
+  if (!control || event.button > 0) return;
+  event.preventDefault();
+  const which = control.dataset.nudge, by = Number(control.dataset.by);
+  nudge(which, by);
+  let repeat;
+  const hold = setTimeout(() => { repeat = setInterval(() => nudge(which, by), 100); }, 400);
+  const stop = () => {
+    clearTimeout(hold);
+    clearInterval(repeat);
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) control.removeEventListener(type, stop);
+    nudged(which);
+  };
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) control.addEventListener(type, stop);
+});
+
+// From the keyboard (Enter or Space on a focused button), one step at a time.
+$('fine').addEventListener('click', event => {
+  const control = event.target.closest('[data-nudge]');
+  if (!control || event.detail !== 0) return;
+  nudge(control.dataset.nudge, Number(control.dataset.by));
+  nudged(control.dataset.nudge);
+});
+$('fine').addEventListener('contextmenu', event => {
+  if (event.target.closest('[data-nudge]')) event.preventDefault();   // no long-press menu on phones
 });
 
 // Typing a time for A or B.
