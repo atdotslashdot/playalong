@@ -1,8 +1,8 @@
 // Tests for the shared code that can run without audio. Not linked from the
 // menu: open tests/ in the browser.
 
-import {toSeconds, toTime, clock} from '../shared/time.js';
-import {tuneKeys, performanceRate} from '../shared/library.js';
+import {toSeconds, toTime, clock, tenths} from '../shared/time.js';
+import {tuneKeys, performanceRate, applyEdits} from '../shared/library.js';
 import {parseOrder, setsFromOrder} from '../shared/lists.js';
 
 const results = [];
@@ -17,6 +17,8 @@ check('toTime', toTime(3723.9), '01:02:03');
 check('clock under an hour', clock(185.2), '3:05');
 check('clock over an hour', clock(3723), '1:02:03');
 check('toSeconds with tenths', toSeconds('1:05.3'), 65.3);
+check('tenths', tenths(65.25), '1:05.3');
+check('tenths round trip', toSeconds(tenths(7)), 7);
 
 check('tuneKeys: id, file, title, repeats', tuneKeys([
   {id: 'x', title: 'A'}, {file: 'a.mp3', title: 'B'}, {title: 'C'}, {title: 'C'},
@@ -47,6 +49,20 @@ check('setsFromOrder', setsFromOrder(tunes, tune => tune.order), [
 check('setsFromOrder, numbers only', setsFromOrder(tunes.slice(3), tune => tune.order), [
   {name: 'Set 1', items: [{tune: 'e'}]},
 ]);
+
+// Tune edits on top of the server's file.
+const server = [{title: 'One', file: 'one.mp3', bpm: 100}, {title: 'Two'}];
+check('applyEdits: a change', applyEdits(server, {changes: {'one.mp3': {bpm: 120, start: 4}}}).tracks[0],
+  {title: 'One', file: 'one.mp3', bpm: 120, start: 4});
+check('applyEdits: drops changes the server has', applyEdits(server, {changes: {'one.mp3': {bpm: 100}}}).edits,
+  {changes: {}, added: []});
+check('applyEdits: null removes a field', applyEdits(server, {changes: {'one.mp3': {bpm: null}}}).tracks[0],
+  {title: 'One', file: 'one.mp3'});
+check('applyEdits: an added tune', applyEdits(server, {added: [{title: 'Three', file: ''}]}).tracks.map(t => t.title),
+  ['One', 'Two', 'Three']);
+check('applyEdits: added tune now on the server is dropped', applyEdits(server, {added: [{title: 'Two'}]}).edits.added, []);
+check('applyEdits: renamed tune keeps its key through an id',
+  tuneKeys(applyEdits(server, {changes: {Two: {title: 'Two (new)', id: 'Two'}}}).tracks), ['one.mp3', 'Two']);
 
 const list = document.getElementById('results');
 for (const {name, ok, detail} of results) {

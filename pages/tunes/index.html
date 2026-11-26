@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tunes · playalong</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="tunes.css">
+  <script type="module" src="../../site.js"></script>
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <nav id="menu"></nav>
+  <main>
+    <h1>Tunes</h1>
+
+    <form id="settings">
+      <label id="library-choice">Tunes from <select name="library"></select></label>
+      <label>Show
+        <select name="show">
+          <option value="all">all tunes</option>
+          <option value="recorded">with a recording</option>
+          <option value="unrecorded">without a recording</option>
+          <option value="changed">changed or added here</option>
+        </select>
+      </label>
+    </form>
+
+    <section id="edits" class="panel" hidden>
+      <p id="edits-count"></p>
+      <p class="note">These changes are only in this browser (and already used when playing).
+        To keep them for good, download the tunes file and copy it to the server in place of
+        <code id="file-name"></code>. Once the server has it, this message goes away.</p>
+      <div class="row">
+        <button id="download" type="button" class="primary">Download tunes file</button>
+        <button id="forget" type="button">Forget these changes</button>
+      </div>
+    </section>
+
+    <div class="row">
+      <input id="search" type="search" placeholder="Search tunes" aria-label="Search tunes">
+      <button id="add" type="button">+ Add a tune</button>
+    </div>
+    <p id="message" aria-live="polite"></p>
+    <ul id="tunes"></ul>
+  </main>
+
+  <dialog id="editor">
+    <form method="dialog" id="tune-form">
+      <h2 id="editor-title">Tune</h2>
+      <label>Title <input name="title" required maxlength="120"></label>
+      <label>Recording <input name="file" placeholder="e.g. files/MyTune.mp3" maxlength="200" aria-describedby="file-help"></label>
+      <p id="file-help" class="help">The mp3's place on the server, next to the tunes file. Leave empty if there's no recording yet.</p>
+
+      <div class="grid">
+        <label>Key <input name="key" list="keys" placeholder="e.g. Bb" maxlength="20"></label>
+        <label>Time signature <input name="time" list="times" placeholder="4/4" maxlength="10"></label>
+        <label>Recording bpm <input name="bpm" type="number" min="20" max="400" step="any" inputmode="decimal"></label>
+        <label>Performance bpm <input name="target" type="number" min="20" max="400" step="any" inputmode="decimal"></label>
+      </div>
+      <p class="help">Performance bpm is the tempo you play it at: the recording is sped up or slowed down to match.</p>
+
+      <label>Music starts at <input name="start" placeholder="0:00.0" inputmode="decimal" aria-describedby="start-help"></label>
+      <p id="start-help" class="help">Where the music begins in the recording. Play it, then press Mark start here.</p>
+
+      <div id="listen" class="listen">
+        <audio preload="metadata"></audio>
+        <button id="listen-play" type="button" aria-label="Play">▶</button>
+        <button id="listen-back" type="button" title="Back to the start time">⏮ Start</button>
+        <span id="listen-time">0:00.0</span>
+        <button id="mark-start" type="button" class="primary">Mark start here</button>
+      </div>
+
+      <p id="editor-error" class="error" aria-live="polite"></p>
+      <div class="row end">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="ok" id="editor-ok" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <datalist id="keys">
+    <option>C</option><option>F</option><option>Bb</option><option>Eb</option><option>Ab</option><option>Db</option>
+    <option>G</option><option>D</option><option>A</option><option>E</option><option>B</option>
+    <option>C minor</option><option>F minor</option><option>G minor</option><option>D minor</option><option>A minor</option>
+  </datalist>
+  <datalist id="times">
+    <option>4/4</option><option>3/4</option><option>2/4</option><option>2/2</option><option>6/8</option>
+    <option>12/8</option><option>5/4</option>
+  </datalist>
+</body>
+</html>

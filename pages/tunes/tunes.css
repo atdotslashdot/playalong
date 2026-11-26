@@ -1,0 +1,41 @@
+/* The Tunes page: the list of tunes, the "not on the server yet" panel and
+   the tune editor with its small player. */
+
+button { min-height: 2.75rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .5rem 0; }
+.row.end { justify-content: flex-end; }
+#search { flex: 1 1 12rem; min-height: 2.75rem; }
+#settings { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+#settings label { flex: 1 1 12rem; }
+#settings select { min-height: 2.75rem; }
+.note, .help { color: var(--muted); }
+.help { margin: -.25rem 0 .6rem; font-size: .9rem; }
+#message { min-height: 1.5em; }
+.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.error { min-height: 1em; margin: .25rem 0; color: crimson; }
+[hidden] { display: none !important; }
+
+#edits { border-color: var(--accent); margin: 1rem 0; }
+#edits p { margin: 0 0 .5rem; }
+#edits-count { font-weight: 600; }
+
+#tunes { list-style: none; margin: 0; padding: 0; }
+.tune { display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; width: 100%; min-height: 3.25rem; padding: .45rem .5rem;
+  text-align: left; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; }
+.tune .title { font-weight: 500; }
+.tune .meta { grid-column: 1 / -1; color: var(--muted); font-size: .85rem; }
+.tune.missing .title { color: var(--muted); }
+.badge { padding: 0 .4rem; border-radius: 4px; font-size: .75rem; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+
+dialog { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 1rem; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+dialog::backdrop { background: rgb(0 0 0 / .4); }
+dialog h2 { margin: 0 0 .75rem; font-size: 1.15rem; }
+#tune-form { display: block; margin: 0; }
+#tune-form label { display: flex; flex-direction: column; gap: .25rem; margin-bottom: .6rem; }
+#tune-form input { min-height: 2.75rem; }
+#tune-form .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; }
+.listen { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .5rem; margin-bottom: .5rem;
+  border: 1px solid var(--border); border-radius: 8px; }
+#listen-time { min-width: 4.5rem; font-variant-numeric: tabular-nums; }
+#mark-start { margin-left: auto; }

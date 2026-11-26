@@ -13,4 +13,5 @@ button { min-height: 2.75rem; }
 
 h2 { font-size: 1.2rem; margin: 1.5rem 0 .5rem; }
 .panel p { grid-column: 1 / -1; margin: 0; }
+.panel .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 [hidden] { display: none !important; }

@@ -1,0 +1,185 @@
+// The Tunes page: look through a library's tunes, change their details (key,
+// time signature, tempos, where the music starts), and add new ones.
+//
+// Changes are kept in this browser and used straight away when playing. To
+// make them permanent, download the tunes file and copy it to the server
+// (shared/library.js keeps the changes until the server's file has them).
+
+import {rememberSettings} from '../../settings.js';
+import {loadConfig, loadLibrary, editTune, addTune, forgetEdits, libraryFileText, byTitle} from '../../shared/library.js';
+import {download} from '../../shared/files.js';
+import {Player} from '../../shared/player.js';
+import {toSeconds, tenths} from '../../shared/time.js';
+
+const $ = id => document.getElementById(id);
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+const config = await loadConfig();
+const libraries = config.playlists || [];
+const form = $('settings');
+for (const entry of libraries) form.elements.library.add(new Option(entry.title || entry.name, entry.name));
+$('library-choice').hidden = libraries.length < 2;
+
+let library = null;
+const message = text => { $('message').textContent = text; };
+const fileName = () => library.entry.file.split('/').pop();
+
+rememberSettings(form, {onChange: async () => {
+  const entry = libraries.find(l => l.name === form.elements.library.value) || libraries[0];
+  if (library?.entry !== entry) {
+    try {
+      library = await loadLibrary(entry);
+    } catch (error) {
+      return message(`Couldn't load the tunes: ${error.message}`);
+    }
+  }
+  render();
+}});
+
+// ---- The list ----
+
+function details(tune) {
+  const parts = [];
+  if (tune.keySignature) parts.push(tune.keySignature);
+  if (tune.time !== '4/4') parts.push(tune.time);
+  if (tune.bpm) parts.push(tune.target && tune.target !== tune.bpm ? `${tune.bpm} → ${tune.target} bpm` : `${tune.bpm} bpm`);
+  if (tune.start) parts.push(`starts ${tenths(tune.start)}`);
+  if (!tune.src) parts.push('no recording');
+  return parts.join(' · ');
+}
+
+function render() {
+  const show = form.elements.show.value;
+  const words = $('search').value.trim().toLowerCase();
+  const tunes = [...library.tunes].sort(byTitle).filter(tune =>
+    (!words || tune.title.toLowerCase().includes(words))
+    && (show === 'all' || (show === 'recorded' && tune.src) || (show === 'unrecorded' && !tune.src)
+      || (show === 'changed' && (tune.changed || tune.added))));
+  $('tunes').replaceChildren(...tunes.map(tune => {
+    const li = el('li');
+    const button = el('button', 'tune' + (tune.src ? '' : ' missing'));
+    button.type = 'button';
+    button.dataset.key = tune.key;
+    const title = el('span', 'title', tune.title);
+    const badge = tune.added ? 'new' : tune.changed ? 'changed' : '';
+    button.append(title, badge ? el('span', 'badge', badge) : el('span'), el('span', 'meta', details(tune)));
+    li.append(button);
+    return li;
+  }));
+  if (!tunes.length) $('tunes').replaceChildren(el('li', 'note', 'No tunes match.'));
+
+  const count = library.editCount;
+  $('edits').hidden = !count;
+  $('edits-count').textContent = `${count === 1 ? '1 tune' : `${count} tunes`} changed or added in this browser, not yet on the server.`;
+  $('file-name').textContent = library.entry.file;
+}
+
+$('search').addEventListener('input', render);
+$('tunes').addEventListener('click', event => {
+  const key = event.target.closest('.tune')?.dataset.key;
+  if (key) openEditor(library.byKey.get(key));
+});
+$('add').addEventListener('click', () => openEditor(null));
+
+$('download').addEventListener('click', () => {
+  download(fileName(), libraryFileText(library));
+  message(`Downloaded ${fileName()}. Copy it to the server as ${library.entry.file}, then reload this page.`);
+});
+
+$('forget').addEventListener('click', async () => {
+  if (!confirm(`Forget the changes to ${library.editCount} tunes in this browser? The server's file stays as it is.`)) return;
+  library = await forgetEdits(library);
+  render();
+  message('Changes forgotten.');
+});
+
+// ---- The editor ----
+
+const tuneForm = $('tune-form');
+const player = new Player(document.querySelector('#editor audio'));
+let editing = null;   // the tune being changed, or null when adding
+
+function openEditor(tune) {
+  editing = tune;
+  const f = tuneForm.elements;
+  const track = tune?.track ?? {};
+  $('editor-title').textContent = tune ? 'Change tune' : 'Add a tune';
+  $('editor-ok').textContent = tune ? 'Save' : 'Add';
+  f.title.value = track.title ?? '';
+  f.file.value = track.file ?? '';
+  f.key.value = track.key ?? '';
+  f.time.value = track.time ?? '';
+  f.bpm.value = track.bpm ?? '';
+  f.target.value = track[library.targetField] ?? '';
+  f.target.placeholder = 'same as recording';
+  f.start.value = track.start ? tenths(Number(track.start)) : '';
+  $('editor-error').textContent = '';
+  loadListen();
+  $('editor').showModal();
+}
+
+// The small player: plays the recording named in the form.
+function loadListen() {
+  player.pause();
+  const file = tuneForm.elements.file.value.trim();
+  $('listen').hidden = !file;
+  if (!file) return;
+  player.load({src: new URL(file, library.url).href, start: startValue() ?? 0});
+}
+
+function startValue() {
+  const text = tuneForm.elements.start.value.trim();
+  if (!text) return null;
+  return /^[\d:.]+$/.test(text) ? toSeconds(text) : NaN;
+}
+
+tuneForm.elements.file.addEventListener('change', loadListen);
+$('listen-play').addEventListener('click', () => player.toggle());
+$('listen-back').addEventListener('click', () => player.seek(startValue() || 0));
+$('mark-start').addEventListener('click', () => {
+  tuneForm.elements.start.value = tenths(player.time);
+});
+player.addEventListener('time', () => {
+  $('listen-time').textContent = tenths(player.time);
+  $('listen-play').textContent = player.playing ? '⏸' : '▶';
+  $('listen-play').setAttribute('aria-label', player.playing ? 'Pause' : 'Play');
+});
+$('editor').addEventListener('close', () => player.pause());
+
+const numberOrNull = text => (text.trim() === '' ? null : Number(text));
+
+tuneForm.addEventListener('submit', async event => {
+  if (event.submitter?.value !== 'ok') return;
+  event.preventDefault();   // close only once it's saved
+  const f = tuneForm.elements;
+  const start = startValue();
+  if (Number.isNaN(start)) return void ($('editor-error').textContent = 'Music starts at: type a time like 0:07.5 or 7.5.');
+  const time = f.time.value.trim();
+  const fields = {
+    title: f.title.value.trim(),
+    file: f.file.value.trim() || null,
+    key: f.key.value.trim() || null,
+    time: time && time !== '4/4' ? time : (editing?.track.time === '4/4' ? '4/4' : null),
+    bpm: numberOrNull(f.bpm.value),
+    [library.targetField]: numberOrNull(f.target.value),
+    start: start ? Math.round(start * 10) / 10 : null,
+  };
+  if (!fields.title) return void ($('editor-error').textContent = 'A tune needs a title.');
+
+  // Check the recording is there, so a typo is caught now.
+  if (fields.file && fields.file !== editing?.track.file) {
+    const found = await fetch(new URL(fields.file, library.url), {method: 'HEAD'}).then(r => r.ok, () => false);
+    if (!found && !confirm(`There's no ${fields.file} on the server yet. Save anyway?`)) return;
+  }
+
+  library = editing ? await editTune(library, editing, fields) : await addTune(library, fields);
+  $('editor').close();
+  render();
+  message(`${editing ? 'Saved' : 'Added'} ${fields.title}. ${library.editCount ? 'Download the tunes file to keep it on the server.' : ''}`);
+});

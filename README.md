@@ -12,7 +12,8 @@ server code: your lists are kept in your browser. It started from
 ```
 index.html              forwards to the Play page
 pages/play/             play a list; edit it (add tunes, drag to reorder)
-pages/lists/            make, copy, rename, empty and delete lists
+pages/lists/            make, copy, rename, empty and delete lists; backup and restore
+pages/tunes/            change tunes' details, add tunes, download the tunes file
 site.js                 the site name and menu
 style.css               styles shared by every page
 settings.js             remembers a page's settings (and puts them in the address)
@@ -20,6 +21,8 @@ shared/library.js       loads playlists.json and the tunes
 shared/lists.js         your lists, saved in the browser, with undo
 shared/player.js        plays a tune: start point, loop, speed, count-in
 shared/storage.js       safe use of the browser's storage
+shared/files.js         downloading a file, and reading one you choose
+shared/backup.js        everything kept in the browser, as one file
 shared/time.js          times in seconds ↔ "1:02:03"
 tests/                  open in the browser to check the shared code
 playlists.example.json  example list of libraries (used if playlists.json is missing)
@@ -51,6 +54,8 @@ site's files:
    | `order`      | optional, old style: `2_05` = set 2, tune 5. Lists page → "Bring in old order numbers" turns these into a gig list. |
    | `bpm`        | the recording's tempo |
    | `target_bpm` | the performance tempo. The tune plays at `target_bpm / bpm` speed. |
+   | `key`        | optional: the key, e.g. `Bb` (shown in the lists) |
+   | `time`       | optional: the time signature, e.g. `3/4`; `4/4` if not given (shown when it isn't 4/4) |
    | `start`      | optional: the seconds into the recording where the music begins (e.g. `7` or `6.5`). Playing and Restart start here. |
    | `id`         | optional: a fixed name for the tune. Lists refer to tunes by `id`, else `file`, else `title`, so give one if you'll rename files. |
 
@@ -70,6 +75,15 @@ site's files:
      an earlier version of this page saved in the browser under `uidValues`.
 
 ## Using it
+
+- **Tunes page:** tap a tune to change its title, recording, key, time signature,
+  tempos and where the music starts (play it and press **Mark start here**), or
+  add a new tune. Changes are kept in this browser and used straight away; to
+  make them permanent press **Download tunes file** and copy the file to the
+  server in place of the old one. Once the server has them, the browser forgets
+  its copy by itself.
+- **Backup (Lists page):** download everything kept in this browser as one file,
+  and restore it later or on another device.
 
 - **Lists page:** make a gig set list (choose 1–3 sets) or a practice list. Copy
   last gig's list to start the next one, or Empty a list to start again. Every

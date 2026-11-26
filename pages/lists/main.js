@@ -2,6 +2,8 @@
 // practice lists (kept in this browser by shared/lists.js).
 
 import {loadConfig, loadLibrary} from '../../shared/library.js';
+import {downloadBackup, restoreBackup} from '../../shared/backup.js';
+import {chooseFile} from '../../shared/files.js';
 import {allLists, getList, saveList, deleteList, createList, duplicateList, undo, lastChange,
   setsFromOrder, oldOrder} from '../../shared/lists.js';
 
@@ -69,12 +71,48 @@ function renderList(list) {
       const emptied = getList(list.id);
       emptied.sets = emptied.sets.map(set => ({...set, items: []}));
       saveList(emptied, `empty ${list.name}`);
-      render();
+      $('backup').addEventListener('click', () => {
+  downloadBackup();
+  message('Backup downloaded.');
+});
+
+$('restore').addEventListener('click', async () => {
+  const text = await chooseFile();
+  if (!text) return;
+  if (!confirm('Replace the lists and settings in this browser with the ones in the backup?')) return;
+  try {
+    const count = restoreBackup(text);
+    render();
+    message(`Restored ${count} items from the backup.`);
+  } catch (error) {
+    message(`Couldn't restore: ${error.message}`);
+  }
+});
+
+render();
     }),
     button('Delete', () => {
       if (!confirm(`Delete ${list.name}? (Undo can bring it back.)`)) return;
       deleteList(list.id, `delete ${list.name}`);
-      render();
+      $('backup').addEventListener('click', () => {
+  downloadBackup();
+  message('Backup downloaded.');
+});
+
+$('restore').addEventListener('click', async () => {
+  const text = await chooseFile();
+  if (!text) return;
+  if (!confirm('Replace the lists and settings in this browser with the ones in the backup?')) return;
+  try {
+    const count = restoreBackup(text);
+    render();
+    message(`Restored ${count} items from the backup.`);
+  } catch (error) {
+    message(`Couldn't restore: ${error.message}`);
+  }
+});
+
+render();
     }),
   );
   card.append(title, el('p', 'details', details), actions);
@@ -112,14 +150,68 @@ $('import').addEventListener('submit', async event => {
   const list = createList({name: `${entry.title || entry.name} (old order)`, kind: 'gig', library: entry.name, sets: 0});
   list.sets = sets;
   saveList(list, `fill ${list.name}`);
-  render();
+  $('backup').addEventListener('click', () => {
+  downloadBackup();
+  message('Backup downloaded.');
+});
+
+$('restore').addEventListener('click', async () => {
+  const text = await chooseFile();
+  if (!text) return;
+  if (!confirm('Replace the lists and settings in this browser with the ones in the backup?')) return;
+  try {
+    const count = restoreBackup(text);
+    render();
+    message(`Restored ${count} items from the backup.`);
+  } catch (error) {
+    message(`Couldn't restore: ${error.message}`);
+  }
+});
+
+render();
   message(`Made ${list.name} with ${sets.map(set => `${set.name}: ${set.items.length}`).join(', ')}.`);
 });
 
 $('undo').addEventListener('click', () => {
   const last = undo();
   if (last) message(`Undone: ${last.what}`);
-  render();
+  $('backup').addEventListener('click', () => {
+  downloadBackup();
+  message('Backup downloaded.');
+});
+
+$('restore').addEventListener('click', async () => {
+  const text = await chooseFile();
+  if (!text) return;
+  if (!confirm('Replace the lists and settings in this browser with the ones in the backup?')) return;
+  try {
+    const count = restoreBackup(text);
+    render();
+    message(`Restored ${count} items from the backup.`);
+  } catch (error) {
+    message(`Couldn't restore: ${error.message}`);
+  }
+});
+
+render();
+});
+
+$('backup').addEventListener('click', () => {
+  downloadBackup();
+  message('Backup downloaded.');
+});
+
+$('restore').addEventListener('click', async () => {
+  const text = await chooseFile();
+  if (!text) return;
+  if (!confirm('Replace the lists and settings in this browser with the ones in the backup?')) return;
+  try {
+    const count = restoreBackup(text);
+    render();
+    message(`Restored ${count} items from the backup.`);
+  } catch (error) {
+    message(`Couldn't restore: ${error.message}`);
+  }
 });
 
 render();

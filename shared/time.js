@@ -21,3 +21,6 @@ export function clock(seconds) {
   return hours ? `${hours}:${String(mm).padStart(2, '0')}:${ss}` : `${mm}:${ss}`;
 }
 
+
+// tenths(65.25) → '1:05.3', for times that need to be exact (loops, start points).
+export const tenths = seconds => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
