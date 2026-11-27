@@ -387,9 +387,15 @@ const tools = {
     message(`Deleted ${name}.`);
   },
   restore() {
+    const key = current?.tune;
+    const index = current ? list.sets.flatMap(set => set.items).indexOf(current) : -1;
     if (!restoreList(list)) return;
     list = findList(list.id);
-    current = null;
+    // The loaded tune takes its loop, speed and note from the site's version.
+    const items = list.sets.flatMap(set => set.items);
+    current = key ? (items[index]?.tune === key ? items[index] : items.find(item => item.tune === key)) ?? null : null;
+    if (current) applyItem(current);
+    else { loopSet = false; player.setLoop({on: false}); $('label').value = ''; }
     fillSelect();
     render();
     message(`${list.name} is as it is on the site again.`);
