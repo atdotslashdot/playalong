@@ -21,7 +21,7 @@
 import {rememberSettings} from '../../settings.js';
 import {loadAll, performanceRate, byTitle, tuneMatches} from '../../shared/library.js';
 import {allLists, getList, saveList, undo, lastChange, createList, listDate} from '../../shared/lists.js';
-import {exportList, printList, shareList, copyList, emptyList, removeList, loadSiteLists} from '../../shared/list-tools.js';
+import {exportList, printList, shareList, copyList, emptyList, removeList, restoreList, withEdits, loadSiteLists} from '../../shared/list-tools.js';
 import {el} from '../../shared/dom.js';
 import {load, save} from '../../shared/storage.js';
 import {Player} from '../../shared/player.js';
@@ -59,7 +59,7 @@ function fillSelect() {
   const chosen = select.value;
   select.replaceChildren();
   for (const saved of allLists()) select.add(new Option(saved.name, saved.id));
-  for (const site of siteLists) select.add(new Option(site.name, site.id));
+  for (const site of siteLists) select.add(new Option(withEdits(site).name, site.id));
   for (const entry of libraries) {
     select.add(new Option(libraries.length > 1 ? `All tunes A–Z: ${entry.title || entry.name}` : 'All tunes A–Z', 'all:' + entry.name));
   }
@@ -67,12 +67,12 @@ function fillSelect() {
 }
 fillSelect();
 
-// A list from storage, one of the site's lists, or a library's "All tunes".
-// The site's lists and All tunes are read-only.
+// A list from storage, one of the site's lists (with this browser's edits),
+// or a library's "All tunes", which is read-only.
 function findList(id) {
   if (id?.startsWith('site:')) {
     const site = siteLists.find(l => l.id === id);
-    return site && {...structuredClone(site), readOnly: true};
+    return site && withEdits(site);
   }
   if (!id?.startsWith('all:')) return getList(id);
   const entry = libraries.find(l => 'all:' + l.name === id);
@@ -139,6 +139,9 @@ function render() {
   $('sets').replaceChildren(...list.sets.map(renderSet));
   $('add-set-row').hidden = !editing;
   $('list-tools').hidden = !editing;
+  // The site's lists can't be deleted, but this browser's edits to them can be undone.
+  document.querySelector('[data-tool="delete"]').hidden = !!list.siteList;
+  document.querySelector('[data-tool="restore"]').hidden = !list.edited;
   if (editing) {
     if (document.activeElement !== $('tool-name')) $('tool-name').value = list.name;
     $('tool-date').value = listDate(list);
@@ -317,7 +320,7 @@ $('sets').addEventListener('click', event => {
 function saveAndKeep(what, options) {
   const path = current && locate(current);
   saveList(list, what, options);
-  list = getList(list.id);
+  list = findList(list.id);
   current = path ? list.sets[path.set]?.items[path.index] ?? null : null;
   render();
 }
@@ -364,7 +367,7 @@ const tools = {
   },
   empty() {
     if (!emptyList(list)) return;
-    list = getList(list.id);
+    list = findList(list.id);
     current = null;
     render();
   },
@@ -378,6 +381,14 @@ const tools = {
     editing = false;
     switchTo(null);
     message(`Deleted ${name}.`);
+  },
+  restore() {
+    if (!restoreList(list)) return;
+    list = findList(list.id);
+    current = null;
+    fillSelect();
+    render();
+    message(`${list.name} is as it is on the site again.`);
   },
 };
 $('list-tools').addEventListener('click', event => {
@@ -404,7 +415,7 @@ $('undo').addEventListener('click', () => {
   if (!last) return;
   if (!list || last.id !== list.id) { location.reload(); return; }
   const key = current?.tune;
-  list = getList(list.id);
+  list = findList(list.id);
   if (!list) { location.reload(); return; }
   current = key ? list.sets.flatMap(set => set.items).find(item => item.tune === key) ?? null : null;
   render();
@@ -606,8 +617,7 @@ function playItem(item, {autoplay = true} = {}) {
   showRow(rowOf.get(item));
   message('');
   $('now-title').textContent = tune.title + (tune.catalog ? ` (${tune.catalog})` : '') + (tune.arranger ? `, arr. ${tune.arranger}` : '');
-  // The item's own loop; in a read-only list (All tunes A–Z, the site's
-  // lists), the A and B last used with this tune there, with the loop off.
+  // The item's own loop; in All tunes A–Z (read-only), the A and B last used with this tune there, with the loop off.
   const remembered = list.readOnly && item.to == null && load(LOOPS, {})[item.tune];
   const loop = item.to != null ? {start: item.from ?? tune.start, end: item.to, on: item.loop !== false}
     : remembered ? {start: remembered.from, end: remembered.to, on: false} : null;
@@ -871,7 +881,7 @@ $('fine').addEventListener('keydown', event => {
   if (event.key === 'Enter' && event.target.matches('[data-point]')) event.target.blur();
 });
 
-const LOOPS = 'loops';   // {tuneKey: {from, to}}, for read-only lists
+const LOOPS = 'loops';   // {tuneKey: {from, to}}, for All tunes A–Z
 
 // After A or B moves: save it to the item, or (in a read-only list) remember it for the tune.
 function rememberLoop() {
@@ -935,7 +945,7 @@ function openPart({item = null} = {}) {
   $('part-target').hidden = !!item;
 
   if (!item) {
-    const lists = allLists();
+    const lists = [...allLists(), ...siteLists.map(withEdits)];
     f.target.replaceChildren(...lists.map(l => new Option(l.name, l.id)), new Option('New list…', 'new'));
     const last = load('practice-target', null);
     f.target.value = lists.some(l => l.id === last) ? last : (lists[0]?.id ?? 'new');
@@ -1016,7 +1026,7 @@ partForm.addEventListener('submit', event => {
     const firstAll = [...select.options].find(option => option.value.startsWith('all:'));
     select.add(new Option(target.name, target.id), firstAll);
   } else {
-    target = getList(f.target.value);
+    target = findList(f.target.value);
   }
   save('practice-target', target.id);
   if (target.id === list.id) {

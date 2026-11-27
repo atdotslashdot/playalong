@@ -5,7 +5,7 @@
 import {loadAll, loadLibraries} from '../../shared/library.js';
 import {downloadBackup, restoreBackup} from '../../shared/backup.js';
 import {chooseFile} from '../../shared/files.js';
-import {exportList, printList, shareList, describeList, copyList, emptyList, removeList, loadSiteLists} from '../../shared/list-tools.js';
+import {exportList, printList, shareList, describeList, copyList, emptyList, removeList, restoreList, withEdits, loadSiteLists} from '../../shared/list-tools.js';
 import {el} from '../../shared/dom.js';
 import {readList, decodeLink, readShortLink} from '../../shared/share.js';
 import {allLists, getList, saveList, createList, undo, lastChange, listDate, dayOf} from '../../shared/lists.js';
@@ -34,7 +34,7 @@ function render() {
   } else {
     $('lists').replaceChildren(...lists.map(renderList));
   }
-  $('site-lists').replaceChildren(...(siteLists.length ? siteLists.map(renderSiteList) : [el('p', 'note', 'None yet.')]),
+  $('site-lists').replaceChildren(...(siteLists.length ? siteLists.map(site => renderSiteList(withEdits(site))) : [el('p', 'note', 'None yet.')]),
     ...siteLists.failed.map(file => el('p', 'note', `Couldn't read ${file}.`)));
   const last = lastChange();
   $('undo').hidden = !last;
@@ -47,14 +47,19 @@ const sizeOf = list => {
   return `${tunes === 1 ? '1 tune' : `${tunes} tunes`}${sets}`;
 };
 
-// One of the site's lists: play it, or copy it to make your own.
+// One of the site's lists: play or edit it (on the Play page), copy it, or
+// export this browser's changes to it, or drop them.
 function renderSiteList(list) {
   const card = el('article', 'card');
   const title = el('a', 'name', list.name);
   title.href = playLink(list);
-  const details = sizeOf(list) + (list.date ? ` · ${niceDate(list.date)}` : '');
+  const details = sizeOf(list) + (list.date ? ` · ${niceDate(list.date)}` : '')
+    + (list.edited ? ' · changed in this browser' : '');
   const actions = el('div', 'actions');
-  actions.append(button('Copy to my lists', () => addList({list, unmatched: 0})));
+  actions.append(button('Copy to my lists', () => addList({list, unmatched: 0})),
+    button('Export', async () => message(await exportList(list))),
+    button('Print text', async () => message(await printList(list))));
+  if (list.edited) actions.append(button('Restore from site', () => { if (restoreList(list)) render(); }));
   card.append(title, el('p', 'details', details), actions);
   return card;
 }

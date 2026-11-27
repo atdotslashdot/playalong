@@ -87,8 +87,8 @@ lists/<name>.json           one of those lists (a file from Export)
    ```
 
    To add a list someone sends you, put their file in `lists/` and add its line.
-   To change one, Copy it to your lists, edit it, Export it (the file keeps
-   the site's name) and replace its file.
+   To change one, edit it on the Play page, Export it (the file has the
+   same name as the one on the site) and replace its file.
 
 ## Using it
 
@@ -125,8 +125,10 @@ lists/<name>.json           one of those lists (a file from Export)
   practice, or Empty a list to start again. Every
   change is saved at once; **Undo** puts back the last change.
 - **The site's lists:** lists named in `lists.json` appear for everyone, after your own
-  lists (read-only; on the Lists page, **Copy to my lists** makes one yours, called
-  "… (local copy)" while the site has one of that name).
+  lists. You can edit them like your own: the changes stay in this browser (marked
+  "changed in this browser" on the Lists page) until you Export the list and replace
+  its file on the site; **Restore from site** drops them. **Copy to my lists** makes
+  a separate list of your own, called "… (local copy)" while the site has one of that name.
 - **All tunes A–Z:** every library also appears in the Play page's list menu as
   "All tunes A–Z", made fresh from the library file each time, so tunes you add
   to the file show up by themselves. ⚙ → Hide tunes with no recording.

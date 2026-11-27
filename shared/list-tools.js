@@ -12,17 +12,27 @@ import {getList, saveList, duplicateList, deleteList} from './lists.js';
 // Asks for a name; returns the copy (dated today), or null if cancelled.
 export function copyList(list) {
   const name = prompt('Name for the copy', `${list.name} (copy)`)?.trim();
-  return name ? duplicateList(list.id, name) : null;
+  return name ? duplicateList(list, name) : null;
 }
 
 // Returns true if the list was emptied.
 export function emptyList(list) {
   if (!confirm(`Take every tune out of ${list.name}? (Undo can bring them back.)`)) return false;
-  const emptied = getList(list.id);
+  const emptied = structuredClone(list);
   emptied.sets = emptied.sets.map(set => ({...set, items: []}));
   saveList(emptied, `empty ${list.name}`);
   return true;
 }
+
+// One of the site's lists: drop this browser's edits to it. Returns true if done.
+export function restoreList(list) {
+  if (!confirm(`Put ${list.name} back as it is on the site, losing the changes made in this browser? (Undo can bring them back.)`)) return false;
+  deleteList(list.id, `restore ${list.name}`);
+  return true;
+}
+
+// The site's list with this browser's edits, if it has any (edited: true).
+export const withEdits = site => (getList(site.id) ? {...getList(site.id), edited: true} : structuredClone(site));
 
 // Returns true if the list was deleted.
 export function removeList(list) {
@@ -34,11 +44,13 @@ export function removeList(list) {
 const listsPage = new URL('../pages/lists/', import.meta.url);
 const site = new URL('../', import.meta.url);
 
-// The site's lists, read-only: lists.json names them in the order shown,
+// The site's lists: lists.json names them in the order shown,
 //   {"lists": [{"name": "summer-gig-2026", "title": "Summer gig (2026)"}, ...]}
 // and each is a list file (as Export makes) in lists/<name>.json; title, if
 // given, is shown in place of the list's own name. Each gets id "site:<name>"
-// and siteList: true. tunes: every library's tunes. Lists that couldn't be
+// and siteList: true. They can be edited: the edits stay in this browser
+// (withEdits, restoreList) until the list is exported and its file replaced
+// on the site. tunes: every library's tunes. Lists that couldn't be
 // read are named in the result's `failed`.
 export async function loadSiteLists(tunes) {
   let index;
@@ -75,11 +87,12 @@ export function describeList(list) {
 
 export async function exportList(list) {
   const {byKey} = await tunes();
-  // A copy of one of the site's lists goes back under the site's name, so
-  // its file can replace the one on the site.
+  // One of the site's lists (or a copy of one) goes back under the site's
+  // name, so its file can replace the one on the site.
   const name = siteName(list.name);
-  const file = listFileName(list.name);
+  const file = list.siteList ? `${list.id.slice('site:'.length)}.json` : listFileName(list.name);
   download(file, listFileText({...list, name}, key => byKey.get(key)?.title));
+  if (list.siteList) return `Downloaded ${file}. To put your changes on the site, replace lists/${file} there with it; then use Restore from site here.`;
   return `Downloaded ${file}. To add it on another device use Import there; to put it on the site, copy it to lists/ and add `
     + `{"name": "${file.slice(0, -5)}", "title": ${JSON.stringify(name)}} to lists.json (if it isn't there already).`;
 }

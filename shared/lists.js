@@ -8,6 +8,9 @@
 // where tune is a tune's key ("library/file", see shared/library.js), so a
 // list can mix tunes from any library.
 //
+// Your edits to one of the site's lists are kept here too, under its id
+// "site:<name>" (see loadSiteLists in list-tools.js); allLists() leaves them out.
+//
 // Every change is saved straight away. The version before each change is
 // kept so that undo() can put it back.
 
@@ -30,9 +33,9 @@ export const listDate = list => list.date || '';
 // "2026-11-27", or a date and time starting with one, else null.
 export const readDate = text => (/^\d{4}-\d{2}-\d{2}/.test(text ?? '') && !Number.isNaN(Date.parse(text.slice(0, 10))) ? text.slice(0, 10) : null);
 
-// Newest date first; on the same day, the last changed first.
+// Your own lists: newest date first; on the same day, the last changed first.
 export function allLists() {
-  return Object.values(readAll()).sort((a, b) => listDate(b).localeCompare(listDate(a)) || (b.updated || 0) - (a.updated || 0));
+  return Object.values(readAll()).filter(list => !list.siteList).sort((a, b) => listDate(b).localeCompare(listDate(a)) || (b.updated || 0) - (a.updated || 0));
 }
 
 export const getList = id => readAll()[id] || null;
@@ -89,11 +92,10 @@ export function createList({name, sets = 1, date}) {
   return list;
 }
 
-export function duplicateList(id, name) {
-  const list = structuredClone(getList(id));
-  list.id = newId();
-  list.name = name;
-  list.date = dayOf();
+// A copy of any list (yours or one of the site's), dated today.
+export function duplicateList(original, name) {
+  const {siteList, edited, ...rest} = structuredClone(original);
+  const list = {...rest, id: newId(), name, date: dayOf()};
   saveList(list, `copy ${name}`);
   return list;
 }
