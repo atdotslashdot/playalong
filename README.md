@@ -144,10 +144,11 @@ lists/<name>.json           one of those lists (a file from Export)
 - **Playing:** tap a tune. When it ends the next one starts (or waits, with
   ⚙ → Stop after each tune). ⏮ goes back to the start of the tune, then to
   the one before.
-- **↺ Restart** goes back to the start of the music (or the loop start) and plays
-  after a count-in of 1 or 2 bars in the tune's time signature at the speed
+- **Count-in:** tapping a tune, ▶ from the start of the music (or the loop), and
+  **↺ Restart** (which goes back there first) play after a count-in of 1 or 2 bars in the tune's time signature at the speed
   it plays, ending early for a tune's pickup (⚙: its length, a click, and counting in each time the loop
-  goes round).
+  goes round). The ▶ button shows the bar and beat as it counts (2·3 is bar 2,
+  beat 3). Carrying on after a pause in the middle plays straight away.
 - **Loop:** A and B set the loop at the current position, Loop turns it on and off,
   and the markers on the bar can be dragged. With the loop off the whole tune plays,
   but A and B are kept with the list's item (in All tunes A–Z, with the tune), so Loop

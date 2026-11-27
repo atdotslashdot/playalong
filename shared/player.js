@@ -7,7 +7,7 @@
 //     (the loop points are kept when the loop is off, to turn it back on)
 //   player.countIn = () => ({beats: 8, perBar: 4, interval: 0.5, pickup: 1, click: true, everyLoop: false});
 //   player.metronome = () => ({beat: 0.5, anchor: 7, perBar: 4});   // or null: no clicks
-//   player.play(); player.pause(); player.restart();   // restart counts in
+//   player.play(); player.pause(); player.restart();   // both count in from the start point
 //
 // Events (player.addEventListener): 'time' (about 30 times a second while
 // playing, and after any change), 'count' (detail: {left, beat, bar, bars}
@@ -74,9 +74,12 @@ export class Player extends EventTarget {
     });
   }
 
+  // From the start point (the start of the music, or of the loop) it counts
+  // in first; carrying on from anywhere else plays straight away.
   play() {
     this.stopCount();
     if (this.metronome()) audioContext()?.resume();   // while the tap allows it
+    if (Math.abs(this.time - this.startPoint) < 0.1) return this.countThenPlay();
     return this.start();
   }
 

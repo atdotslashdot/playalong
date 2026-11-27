@@ -48,6 +48,7 @@ let current = null;     // the item playing (an object inside list.sets)
 let speed = 1;          // fraction of performance tempo
 let loopSet = false;    // whether A and B have been set for the playing item (the loop may be off)
 let view = null;        // the zoomed-in part of the bar, {from, to} in seconds, or null
+let counting = null;    // the count-in's bar and beat, while it counts
 const rowOf = new Map();   // item → its <li>
 
 // ---- Choosing a list ----
@@ -722,7 +723,8 @@ function showTime() {
   }
   if (!player.counting) $('now-time').textContent = player.loading ? 'Loading…' : `${clock(player.time)} / ${clock(duration)}`;
   const playing = player.playing || player.counting;
-  $('play').textContent = playing ? '⏸' : '▶';
+  // During the count-in the big button shows where it is: "1·3" is bar 1, beat 3.
+  $('play').textContent = counting ? (counting.bars > 1 ? `${counting.bar}·${counting.beat}` : counting.beat) : playing ? '⏸' : '▶';
   $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
   $('bar').setAttribute('aria-valuetext', clock(player.time));
 }
@@ -742,9 +744,8 @@ player.countIn = () => {
 };
 
 player.addEventListener('count', event => {
-  const count = event.detail;
-  $('restart').textContent = count ? count.beat : '↺';
-  if (count) $('now-time').textContent = count.bars > 1 ? `Count-in: bar ${count.bar}, ${count.beat}` : `Count-in: ${count.beat}`;
+  counting = event.detail;
+  if (counting) $('now-time').textContent = counting.bars > 1 ? `Count-in: bar ${counting.bar} of ${counting.bars}, beat ${counting.beat}` : `Count-in: beat ${counting.beat}`;
   showTime();
 });
 
