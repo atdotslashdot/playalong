@@ -70,7 +70,7 @@ function render() {
     button.type = 'button';
     button.dataset.key = tune.key;
     const title = el('span', 'title', tune.title);
-    if (tune.catalog) title.prepend(el('span', 'cat', tune.catalog));
+    if (tune.catalog) title.append(el('span', 'cat', `(${tune.catalog})`));
     if (tune.arranger) title.append(el('span', 'arr', `arr. ${tune.arranger}`));
     const badge = tune.added ? 'new' : tune.changed ? 'changed' : '';
     button.append(title, badge ? el('span', 'badge', badge) : el('span'), el('span', 'meta', details(tune)));

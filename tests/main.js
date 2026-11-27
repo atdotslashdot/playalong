@@ -109,7 +109,7 @@ import('../shared/share.js').then(async ({listData, readList, encodeLink, decode
   check('short link: survives "~" re-encoded by an app', readShortLink(code.slice(1).replace(/~/g, '%7E'), lib).list.sets.length, 2);
   const byKey = {a: {title: 'Alpha', catalog: 'V16', keySignature: 'Bb', time: '4/4'}, b: {title: 'Bravo', arranger: 'Smith', time: '3/4'}};
   check('text for printing', listText({name: 'Gig', sets: [{name: 'Set 1', items: [{tune: 'a'}, {tune: 'b', label: 'bars 9-16'}]}, {name: 'Set 2', items: []}]}, key => byKey[key]),
-    'Gig\n===\n\nSet 1\n 1. V16 Alpha  (Bb)\n 2. Bravo, arr. Smith  (3/4) - bars 9-16\n\nSet 2\n    (no tunes)\n');
+    'Gig\n===\n\nSet 1\n 1. Alpha (V16)  (Bb)\n 2. Bravo, arr. Smith  (3/4) - bars 9-16\n\nSet 2\n    (no tunes)\n');
   check('text for printing: one set has no heading', listText({name: 'P', sets: [{name: 'Set 1', items: [{tune: 'x'}]}]}), 'P\n=\n\n 1. x\n');
   let refused = false;
   try { readList({something: 'else'}); } catch { refused = true; }

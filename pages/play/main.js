@@ -211,7 +211,7 @@ function renderItem(item, i) {
   if (editing) row.append(el('span', 'handle', '≡'));
   const main = button(null, 'item-main');
   const title = el('span', 'title', tune?.title ?? `${item.tune} (not in the library)`);
-  if (tune?.catalog) title.prepend(el('span', 'cat', tune.catalog));
+  if (tune?.catalog) title.append(el('span', 'cat', `(${tune.catalog})`));
   if (tune?.arranger) title.append(el('span', 'arr', `arr. ${tune.arranger}`));
   if (item.label) title.append(el('span', 'note', item.label));
   main.append(el('span', 'pos', i + 1), title, el('span', 'meta', describe(tune, item)));
@@ -449,7 +449,7 @@ function renderPicker() {
     const b = button(null, 'pick');
     b.dataset.key = tune.key;
     const name = el('span', 'title', tune.title);
-    if (tune.catalog) name.prepend(el('span', 'cat', tune.catalog));
+    if (tune.catalog) name.append(el('span', 'cat', `(${tune.catalog})`));
     if (tune.arranger) name.append(el('span', 'arr', `arr. ${tune.arranger}`));
     b.append(name, el('span', 'meta', used.has(tune.key) ? `✓ in ${used.get(tune.key)}` : (tune.src ? '' : 'no recording')));
     if (!tune.src) b.classList.add('missing');
@@ -491,7 +491,7 @@ function playItem(item, {autoplay = true} = {}) {
   for (const [other, row] of rowOf) row.classList.toggle('playing', other === item);
   rowOf.get(item)?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
   message('');
-  $('now-title').textContent = [tune.catalog, tune.title].filter(Boolean).join(' ') + (tune.arranger ? `, arr. ${tune.arranger}` : '');
+  $('now-title').textContent = tune.title + (tune.catalog ? ` (${tune.catalog})` : '') + (tune.arranger ? `, arr. ${tune.arranger}` : '');
   // The item's own loop, else (outside practice lists, whose items say exactly
   // what to play) the A and B last used with this tune, with the loop off.
   const remembered = list.kind !== 'practice' && load(loopsKey(), {})[item.tune];
