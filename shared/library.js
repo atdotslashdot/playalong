@@ -8,7 +8,7 @@
 // See README.md for what each field means.
 //
 // A tune's key is its library's name, "/", then its id, file or title, e.g.
-// "band/AllOfMe.mp3", so a list can hold tunes from any library.
+// "example/example-tune-1.mp3", so a list can hold tunes from any library.
 
 import {load, save, remove} from './storage.js';
 
