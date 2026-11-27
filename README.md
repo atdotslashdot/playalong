@@ -126,7 +126,9 @@ site's files:
   Options → Stop after each tune). ⏮ goes back to the start of the tune, then to
   the one before.
 - **↺ Restart** goes back to the start of the music (or the loop start) and plays
-  after a count-in; set its length, and a click, under Options.
+  after a count-in of 1 or 2 bars in the tune's time signature at the speed
+  it plays (Options: its length, a click, and counting in each time the loop
+  goes round).
 - **Loop:** A and B set the loop at the current position, Loop turns it on and off,
   and the markers on the bar can be dragged. A and B are remembered for each
   tune (in this browser), even with the loop off. Under the bar, A and B's

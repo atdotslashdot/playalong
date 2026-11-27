@@ -21,11 +21,13 @@
         <summary>Options</summary>
         <label class="inline">Count-in
           <select name="countin">
-            <option value="0">none</option><option>1</option><option>2</option><option>3</option>
-            <option>4</option><option selected>5</option><option>6</option><option>8</option>
-          </select> seconds
+            <option value="0">none</option><option value="1">1 bar</option><option value="2" selected>2 bars</option>
+          </select>
         </label>
         <label class="inline"><input type="checkbox" name="click" value="on"> Click during count-in</label>
+        <label class="inline"><input type="checkbox" name="loopcount" value="on"> Count in each time the loop goes round</label>
+        <p class="hint">The count-in is in the tune’s time signature at the speed it plays
+          (a tune without a bpm counts at 120).</p>
         <label class="inline"><input type="checkbox" name="stop" value="on"> Stop after each tune</label>
         <label class="inline"><input type="checkbox" name="hide" value="on"> Hide tunes with no recording</label>
       </details>

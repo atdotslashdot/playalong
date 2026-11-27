@@ -5,11 +5,13 @@
 //   player.load({src, title, start, loop, rate});
 //     start: seconds where playing begins; loop: optional {start, end, on}
 //     (the loop points are kept when the loop is off, to turn it back on)
-//   player.play(); player.pause(); player.restart(5, true);
+//   player.countIn = () => ({beats: 8, perBar: 4, interval: 0.5, click: true, everyLoop: false});
+//   player.play(); player.pause(); player.restart();   // restart counts in
 //
 // Events (player.addEventListener): 'time' (about 30 times a second while
-// playing, and after any change), 'count' (detail: seconds left in the
-// count-in, 0 when it ends), 'ended' (the item finished, not looping).
+// playing, and after any change), 'count' (detail: {left, beat, bar, bars}
+// on each beat of the count-in, null when it ends), 'ended' (the item
+// finished, not looping).
 //
 // Variable bitrate mp3s: browsers jump to a time in them only roughly (often a
 // second or two out), so these are downloaded and turned into a WAV first,
@@ -32,7 +34,7 @@ export class Player extends EventTarget {
     audio.addEventListener('play', () => this.watch());
     audio.addEventListener('pause', () => this.emit('time'));
     audio.addEventListener('ended', () => {
-      if (this.loop.on) { audio.currentTime = this.loop.start; audio.play(); }
+      if (this.loop.on) this.goRound();
       else this.emit('ended');
     });
   }
@@ -116,39 +118,66 @@ export class Player extends EventTarget {
     this.emit('time');
   }
 
-  // Back to the start point, count in, then play. seconds = 0 plays at once.
-  restart(seconds = 0, click = false) {
+  // Back to the start point, count in (see countIn), then play.
+  restart() {
     this.pause();
     this.seek(this.startPoint);
-    if (seconds <= 0) return this.play();
-    let left = seconds;
+    this.countThenPlay();
+  }
+
+  // The count-in, asked for each time one starts: {beats, perBar, interval
+  // (seconds per beat), click, everyLoop} or null for none. Set by the page.
+  countIn = () => null;
+
+  countThenPlay() {
+    this.stopCount();
+    const {beats = 0, perBar = 4, interval = 0.5, click = false} = this.countIn() || {};
+    if (!(beats > 0)) return this.start();
+    const began = performance.now() + 50;   // the clicks start 50 ms from now too
+    if (click) this.clicks = scheduleClicks(beats, perBar, interval);
+    let beat = 0;
     const tick = () => {
-      this.emit('count', left);
-      if (click) beep(left === 1);
-      left -= 1;
+      if (beat >= beats) {
+        this.timer = null;
+        this.clicks = null;
+        this.emit('count', null);
+        return this.start();
+      }
+      this.emit('count', {left: beats - beat, beat: beat % perBar + 1, bar: Math.floor(beat / perBar) + 1, bars: Math.ceil(beats / perBar)});
+      beat += 1;
+      // Against the clock, so the beats don't drift.
+      this.timer = setTimeout(tick, Math.max(0, began + beat * interval * 1000 - performance.now()));
     };
-    tick();
-    this.timer = setInterval(() => {
-      if (left > 0) return tick();
-      this.stopCount();
-      this.start();
-    }, 1000);
+    this.timer = setTimeout(tick, 50);
   }
 
   stopCount() {
     if (this.timer === null) return;
-    clearInterval(this.timer);
+    clearTimeout(this.timer);
     this.timer = null;
-    this.emit('count', 0);
+    for (const tone of this.clicks || []) try { tone.stop(); } catch { /* already done */ }
+    this.clicks = null;
+    this.emit('count', null);
+  }
+
+  // At the end of the loop: back to A, with a count-in if it's wanted every time.
+  goRound() {
+    if (this.countIn()?.everyLoop) {
+      this.audio.pause();
+      this.seek(this.loop.start);
+      this.countThenPlay();
+    } else {
+      this.audio.currentTime = this.loop.start;
+      this.audio.play().catch(() => {});
+    }
   }
 
   // While playing: keep to the loop and tell the page where we are.
   watch() {
     const frame = () => {
       if (this.audio.paused) return;
-      if (this.loop.on && (this.time >= this.loop.end || this.time < this.loop.start - 0.25)) {
-        this.audio.currentTime = this.loop.start;
-      }
+      if (this.loop.on && this.time >= this.loop.end) return this.goRound();
+      if (this.loop.on && this.time < this.loop.start - 0.25) this.audio.currentTime = this.loop.start;
       this.emit('time');
       requestAnimationFrame(frame);
     };
@@ -156,21 +185,31 @@ export class Player extends EventTarget {
   }
 }
 
-// A short click for the count-in; the last one is higher.
+// The count-in's clicks, timed by the audio clock: the first beat of each bar
+// is higher. Returns the tones (to stop them if the count-in is stopped).
 let context;
-function beep(last) {
+function scheduleClicks(beats, perBar, interval) {
   try {
     context ||= new AudioContext();
-    const tone = context.createOscillator();
-    const volume = context.createGain();
-    const now = context.currentTime;
-    tone.frequency.value = last ? 1760 : 880;
-    volume.gain.setValueAtTime(0.4, now);
-    volume.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-    tone.connect(volume).connect(context.destination);
-    tone.start(now);
-    tone.stop(now + 0.1);
-  } catch { /* no Web Audio */ }
+    context.resume();
+    const tones = [];
+    const begin = context.currentTime + 0.05;
+    for (let beat = 0; beat < beats; beat++) {
+      const at = begin + beat * interval;
+      const tone = context.createOscillator();
+      const volume = context.createGain();
+      tone.frequency.value = beat % perBar === 0 ? 1760 : 880;
+      volume.gain.setValueAtTime(0.4, at);
+      volume.gain.exponentialRampToValueAtTime(0.001, at + 0.08);
+      tone.connect(volume).connect(context.destination);
+      tone.start(at);
+      tone.stop(at + 0.1);
+      tones.push(tone);
+    }
+    return tones;
+  } catch {
+    return [];   // no Web Audio
+  }
 }
 
 // ---- Exact jumps in variable bitrate mp3s ----
