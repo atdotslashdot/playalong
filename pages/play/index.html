@@ -34,6 +34,21 @@
       <button id="edit" type="button" aria-pressed="false">Edit</button>
       <button id="undo" type="button" hidden>Undo</button>
     </div>
+    <!-- Edit mode: the whole list (the same as on the Lists page). -->
+    <div id="list-tools" hidden>
+      <div class="tool-fields">
+        <label>Name <input id="tool-name" maxlength="80"></label>
+        <label>Date <input id="tool-date" type="date"></label>
+      </div>
+      <div class="tool-buttons">
+        <button type="button" data-tool="copy">Copy</button>
+        <button type="button" data-tool="empty">Empty</button>
+        <button type="button" data-tool="export">Export</button>
+        <button type="button" data-tool="print">Print text</button>
+        <button type="button" data-tool="share">Share link</button>
+        <button type="button" data-tool="delete">Delete</button>
+      </div>
+    </div>
     <div class="find-row">
       <input id="find" type="search" placeholder="Search this list (title or number)" aria-label="Search this list by title or catalog number" autocomplete="off">
       <span id="find-count" aria-live="polite"></span>

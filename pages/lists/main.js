@@ -3,8 +3,9 @@
 
 import {loadConfig, loadLibrary} from '../../shared/library.js';
 import {downloadBackup, restoreBackup} from '../../shared/backup.js';
-import {chooseFile, download} from '../../shared/files.js';
-import {listFileText, listText, listData, readList, encodeLink, decodeLink, shortLink, readShortLink, shortLinkLibrary} from '../../shared/share.js';
+import {chooseFile} from '../../shared/files.js';
+import {exportList, printList, shareList, describeList} from '../../shared/list-tools.js';
+import {readList, decodeLink, readShortLink, shortLinkLibrary} from '../../shared/share.js';
 import {allLists, getList, saveList, deleteList, createList, duplicateList, undo, lastChange,
   setsFromOrder, oldOrder, listDate, dayOf} from '../../shared/lists.js';
 
@@ -75,9 +76,9 @@ function renderList(list) {
       saveList(emptied, `empty ${list.name}`);
       render();
     }),
-    button('Export', () => exportList(list)),
-    button('Print text', () => printText(list)),
-    button('Share link', () => shareList(list)),
+    button('Export', async () => message(await exportList(list))),
+    button('Print text', async () => message(await printList(list))),
+    button('Share link', async () => { const text = await shareList(list); if (text) message(text); }),
     button('Delete', () => {
       if (!confirm(`Delete ${list.name}? (Undo can bring it back.)`)) return;
       deleteList(list.id, `delete ${list.name}`);
@@ -143,83 +144,6 @@ $('undo').addEventListener('click', () => {
 });
 
 // ---- Export, share and import ----
-
-// Tune titles, so an exported file is readable and finds renamed tunes.
-async function titles(list) {
-  const entry = libraries.find(l => l.name === list.library) || libraries[0];
-  try {
-    const {byKey} = await loadLibrary(entry);
-    return key => byKey.get(key)?.title;
-  } catch {
-    return () => undefined;
-  }
-}
-
-const safeName = name => name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'list';
-
-async function exportList(list) {
-  download(`${safeName(list.name)}.playalong.json`, listFileText(list, await titles(list)));
-  message(`Downloaded ${list.name}. Open the Lists page on another device and use Import to add it there.`);
-}
-
-// A plain text file of the list, to print or paste into a message.
-async function printText(list) {
-  const entry = libraries.find(l => l.name === list.library) || libraries[0];
-  let tuneOf = () => undefined;
-  try {
-    const {byKey} = await loadLibrary(entry);
-    tuneOf = key => byKey.get(key);
-  } catch { /* print the keys instead of titles */ }
-  download(`${safeName(list.name)}.txt`, listText(list, tuneOf), 'text/plain');
-  message(`Downloaded ${safeName(list.name)}.txt: open it and print it.`);
-}
-
-// Which kind of link: a short one (sets and tunes; the details come from the
-// server's tunes file) unless a practice list's loops, speeds or descriptions
-// are wanted too.
-function chooseLink(list) {
-  const extras = list.sets.some(set => set.items.some(item => Object.keys(item).some(field => field !== 'tune')));
-  if (!extras) return Promise.resolve('short');
-  $('share-name').textContent = list.name;
-  $('share-choice').returnValue = '';
-  $('share-choice').showModal();
-  return new Promise(resolve => $('share-choice').addEventListener('close', () => resolve($('share-choice').returnValue), {once: true}));
-}
-
-function describeList(list) {
-  const tunes = list.sets.reduce((total, set) => total + set.items.length, 0);
-  const sets = list.sets.length > 1 ? `${list.sets.length} sets, ` : '';
-  return `${list.name} (${sets}${tunes === 1 ? '1 tune' : `${tunes} tunes`})`;
-}
-
-async function shareList(list) {
-  const kind = await chooseLink(list);
-  if (kind !== 'short' && kind !== 'full') return;
-  let code;
-  if (kind === 'short') {
-    const entry = libraries.find(l => l.name === list.library) || libraries[0];
-    const result = shortLink(list, (await loadLibrary(entry)).tunes);
-    code = result.code;
-    if (result.left) message(`${result.left} tunes aren't in the tunes file, so they're left out of the link.`);
-  } else {
-    code = await encodeLink(listData(list));
-  }
-  const url = `${location.origin}${location.pathname}#list=${code}`;
-  if (navigator.share) {
-    try {
-      await navigator.share({title: list.name, text: describeList(list), url});
-      return;
-    } catch (error) {
-      if (error.name === 'AbortError') return;   // the share sheet was closed
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    message(`Link to ${list.name} copied: paste it into a message or another browser.`);
-  } catch {
-    prompt('Copy this link:', url);
-  }
-}
 
 // Add a list from an exported file or a link. A list with the same name
 // gets "(2)" added, so nothing is overwritten.

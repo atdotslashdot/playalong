@@ -18,7 +18,8 @@
 
 import {rememberSettings} from '../../settings.js';
 import {loadConfig, loadLibrary, performanceRate, byTitle, tuneMatches} from '../../shared/library.js';
-import {allLists, getList, saveList, undo, lastChange, createList} from '../../shared/lists.js';
+import {allLists, getList, saveList, undo, lastChange, createList, duplicateList, deleteList, listDate} from '../../shared/lists.js';
+import {exportList, printList, shareList} from '../../shared/list-tools.js';
 import {load, save} from '../../shared/storage.js';
 import {Player} from '../../shared/player.js';
 import {clock, toSeconds} from '../../shared/time.js';
@@ -56,10 +57,17 @@ const rowOf = new Map();   // item → its <li>
 
 const form = $('settings');
 const select = form.elements.list;
-for (const saved of allLists()) select.add(new Option(saved.name, saved.id));
-for (const entry of libraries) {
-  select.add(new Option(libraries.length > 1 ? `All tunes A–Z: ${entry.title || entry.name}` : 'All tunes A–Z', 'all:' + entry.name));
+// The lists (newest date first), then each library's "All tunes".
+function fillSelect() {
+  const chosen = select.value;
+  select.replaceChildren();
+  for (const saved of allLists()) select.add(new Option(saved.name, saved.id));
+  for (const entry of libraries) {
+    select.add(new Option(libraries.length > 1 ? `All tunes A–Z: ${entry.title || entry.name}` : 'All tunes A–Z', 'all:' + entry.name));
+  }
+  select.value = chosen;
 }
+fillSelect();
 
 // A list from storage, or the "All tunes" list of a library (its tunes are
 // filled in once the library has loaded).
@@ -76,7 +84,7 @@ const settings = () => ({
   hide: form.elements.hide.checked,
 });
 
-rememberSettings(form, {onChange: () => {
+const updateSettings = rememberSettings(form, {onChange: () => {
   if (select.value !== (list?.id ?? '')) openList(select.value);
   else if (list) render();
 }});
@@ -133,6 +141,12 @@ function render() {
   rowOf.clear();
   $('sets').replaceChildren(...list.sets.map(renderSet));
   $('add-set-row').hidden = !editing;
+  $('list-tools').hidden = !editing;
+  if (editing) {
+    if (document.activeElement !== $('tool-name')) $('tool-name').value = list.name;
+    $('tool-date').value = listDate(list);
+  }
+  if (select.selectedOptions[0] && list.kind !== 'all') select.selectedOptions[0].text = list.name;
   showUndo();
   findRows();
 }
@@ -299,6 +313,59 @@ function locate(item) {
 }
 
 $('edit').addEventListener('click', () => { editing = !editing; render(); });
+
+// ---- The whole list (edit mode) ----
+
+$('tool-name').addEventListener('change', () => {
+  const name = $('tool-name').value.trim();
+  if (!name) { $('tool-name').value = list.name; return; }
+  if (name !== list.name) { list.name = name; saveAndKeep(`rename ${name}`); }
+});
+$('tool-date').addEventListener('change', () => {
+  const date = $('tool-date').value;
+  if (!date) { $('tool-date').value = listDate(list); return; }
+  list.date = date;
+  saveAndKeep(`date ${list.name}`);
+  fillSelect();   // lists are in date order
+});
+
+// Show another list (after a copy or delete), or the first one.
+function switchTo(id) {
+  fillSelect();
+  select.value = id ?? select.options[0]?.value ?? '';
+  updateSettings();
+}
+
+const tools = {
+  copy() {
+    const name = prompt('Name for the copy', `${list.name} (copy)`)?.trim();
+    if (!name) return;
+    switchTo(duplicateList(list.id, name).id);
+    message(`Made ${name}, dated today: change the date above if it's for another day.`);
+  },
+  empty() {
+    if (!confirm(`Take every tune out of ${list.name}? (Undo can bring them back.)`)) return;
+    for (const set of list.sets) set.items = [];
+    current = null;
+    saveAndKeep(`empty ${list.name}`);
+  },
+  async export() { message(await exportList(list)); },
+  async print() { message(await printList(list)); },
+  async share() { const text = await shareList(list); if (text) message(text); },
+  delete() {
+    if (!confirm(`Delete ${list.name}? (Undo can bring it back.)`)) return;
+    const name = list.name;
+    player.pause();
+    deleteList(list.id, `delete ${name}`);
+    editing = false;
+    switchTo(null);
+    message(`Deleted ${name}.`);
+  },
+};
+$('list-tools').addEventListener('click', event => {
+  const tool = event.target.closest('[data-tool]')?.dataset.tool;
+  if (tool) tools[tool]();
+});
 
 $('add-set').addEventListener('click', () => {
   const name = list.kind === 'gig' ? `Set ${list.sets.length + 1}` : `Part ${list.sets.length + 1}`;
