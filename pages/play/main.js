@@ -243,14 +243,23 @@ function renderItem(item, i) {
   return row;
 }
 
+// A speed as a tempo: "≈150 bpm" when the tune has one (≈ if it's an estimate),
+// else a percentage of performance speed.
+function tempoText(tune, speed = 1) {
+  if (!tune?.target) return `${Math.round(speed * 100)}%`;
+  return `${tune.bpmEstimated && tune.target === tune.bpm ? '≈' : ''}${Math.round(tune.target * speed)} bpm`;
+}
+
 function describe(tune, item = {}) {
   if (!tune) return '';
   if (!tune.src) return 'no recording';
   const parts = [];
   const section = describeSection(tune, item);
   if (section) parts.push(section);
-  if (item.speed && item.speed !== 1) parts.push(`${Math.round(item.speed * 100)}%`);
-  else if (tune.target && !section) parts.push(`${tune.bpmEstimated && tune.target === tune.bpm ? '≈' : ''}${tune.target} bpm`);
+  // Practice items always show their tempo; others when it isn't the usual one,
+  // or for a whole tune with a known tempo.
+  const speed = item.speed || 1;
+  if (list?.kind === 'practice' || speed !== 1 || (tune.target && !section)) parts.push(tempoText(tune, speed));
   if (tune.time !== '4/4') parts.unshift(tune.time);
   if (tune.keySignature) parts.unshift(tune.keySignature);
   return parts.join(' · ');
@@ -833,8 +842,8 @@ function rememberLoop() {
 // Speed, as a percentage of performance tempo.
 function showSpeed() {
   const tune = current && library.byKey.get(current.tune);
-  const bpm = tune?.target ? ` · ${Math.round(tune.target * speed)}` : '';
-  $('speed').textContent = `${Math.round(speed * 100)}%${bpm}`;
+  $('speed').textContent = tempoText(tune, speed);
+  $('speed').title = `${Math.round(speed * 100)}% of performance speed: tap to go back to 100%`;
 }
 
 function setSpeed(value) {
@@ -893,6 +902,12 @@ function openPart({item = null} = {}) {
   f.loop.checked = item ? item.loop !== false : true;
   f.from.value = from == null ? '' : precise(from);
   f.to.value = to == null ? '' : precise(to);
+  // The speeds as tempos for this tune: "≈120 bpm (80%)".
+  for (const option of f.speed.options) {
+    const percent = Math.round(Number(option.value) * 100);
+    const name = percent === 100 ? '100%, performance' : `${percent}%`;
+    option.text = tune?.target ? `${tempoText(tune, Number(option.value))} (${name})` : (percent === 100 ? '100% (performance)' : name);
+  }
   f.speed.value = String(item ? (item.speed || 1) : speed);
   if (!f.speed.value) f.speed.value = '1';
   f.label.value = item?.label || '';
