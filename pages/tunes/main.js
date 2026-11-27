@@ -144,6 +144,14 @@ function startValue() {
 }
 
 tuneForm.elements.file.addEventListener('change', loadListen);
+// A new start time: go there, so ▶ plays from it and you can hear whether
+// it's right.
+tuneForm.elements.start.addEventListener('input', () => {
+  const start = startValue();
+  if (start == null || Number.isNaN(start)) return;
+  player.pause();
+  player.seek(start);
+});
 $('listen-play').addEventListener('click', () => player.toggle());
 $('listen-back').addEventListener('click', () => player.seek(startValue() || 0));
 $('mark-start').addEventListener('click', () => {

@@ -69,7 +69,9 @@ export class Player extends EventTarget {
   }
 
   seek(seconds) {
-    this.audio.currentTime = Math.min(Math.max(seconds, 0), this.duration || seconds);
+    seconds = Math.max(seconds, 0);
+    if (this.audio.readyState < 1) this.seekOnLoad = seconds;   // not loaded yet: go there once it is
+    this.audio.currentTime = Math.min(seconds, this.duration || seconds);
     this.emit('time');
   }
 
