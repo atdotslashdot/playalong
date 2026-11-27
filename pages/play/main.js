@@ -719,19 +719,28 @@ function showTime() {
 player.addEventListener('time', showTime);
 
 // The count-in: bars of the tune's time signature at the speed it's playing.
-// Compound times (6/8, 9/8, 12/8) count the dotted crotchets.
-function beatsPerBar(time) {
+// Compound times (6/8, 9/8, 12/8) count the dotted crotchets, so their
+// notes (quavers) are a third of a counted beat.
+const compound = time => {
   const [top, bottom] = String(time).split('/').map(Number);
+  return bottom === 8 && top > 3 && top % 3 === 0;
+};
+function beatsPerBar(time) {
+  const top = Number(String(time).split('/')[0]);
   if (!(top > 0)) return 4;
-  return bottom === 8 && top > 3 && top % 3 === 0 ? top / 3 : top;
+  return compound(time) ? top / 3 : top;
 }
 
+// A tune's pickup is counted in only when playing from where its music
+// starts, not from a loop or part that starts elsewhere.
 player.countIn = () => {
   const {countIn, click, loopCount} = settings();
   const tune = current && library.byKey.get(current.tune);
   const perBar = beatsPerBar(tune?.time);
   const bpm = (tune?.target || 120) * speed;
-  return {beats: countIn * perBar, perBar, interval: 60 / bpm, click, everyLoop: loopCount};
+  const fromTop = tune && Math.abs(player.startPoint - tune.start) < 0.05;
+  const pickup = fromTop ? tune.pickup / (compound(tune.time) ? 3 : 1) : 0;
+  return {beats: countIn * perBar, perBar, interval: 60 / bpm, pickup, click, everyLoop: loopCount};
 };
 
 player.addEventListener('count', event => {

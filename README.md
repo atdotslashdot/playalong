@@ -75,7 +75,8 @@ lists/<name>.json           one of those lists (a file from Export)
    | `target_bpm` | the performance tempo. The tune plays at `target_bpm / bpm` speed. |
    | `key`        | optional: the key, e.g. `Bb` (shown in the lists) |
    | `time`       | optional: the time signature, e.g. `3/4`; `4/4` if not given (shown when it isn't 4/4) |
-   | `start`      | optional: the seconds into the recording where the music begins (e.g. `7` or `6.5`). Playing and Restart start here. |
+   | `start`      | optional: the seconds into the recording where the music begins, e.g. `7` or `6.5` (with a pickup, its first note). Playing and Restart start here. |
+   | `pickup`     | optional: notes before the first bar line, in the time signature's notes (crotchets in 4/4, `0.5` for a quaver; quavers in 6/8). The count-in ends where the pickup comes in. |
    | `id`         | optional: a fixed name for the tune. A tune's key is the library's name, `/`, then its `id`, else `file`, else `title`, so give one if you'll rename files. |
 
 3. **The site's lists** (optional) are list files in `lists/`, the files Export
@@ -144,7 +145,7 @@ lists/<name>.json           one of those lists (a file from Export)
   the one before.
 - **↺ Restart** goes back to the start of the music (or the loop start) and plays
   after a count-in of 1 or 2 bars in the tune's time signature at the speed
-  it plays (⚙: its length, a click, and counting in each time the loop
+  it plays, ending early for a tune's pickup (⚙: its length, a click, and counting in each time the loop
   goes round).
 - **Loop:** A and B set the loop at the current position, Loop turns it on and off,
   and the markers on the bar can be dragged. A and B are kept with the list's item (in All

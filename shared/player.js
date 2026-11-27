@@ -5,7 +5,7 @@
 //   player.load({src, title, start, loop, rate});
 //     start: seconds where playing begins; loop: optional {start, end, on}
 //     (the loop points are kept when the loop is off, to turn it back on)
-//   player.countIn = () => ({beats: 8, perBar: 4, interval: 0.5, click: true, everyLoop: false});
+//   player.countIn = () => ({beats: 8, perBar: 4, interval: 0.5, pickup: 1, click: true, everyLoop: false});
 //   player.play(); player.pause(); player.restart();   // restart counts in
 //
 // Events (player.addEventListener): 'time' (about 30 times a second while
@@ -126,25 +126,29 @@ export class Player extends EventTarget {
   }
 
   // The count-in, asked for each time one starts: {beats, perBar, interval
-  // (seconds per beat), click, everyLoop} or null for none. Set by the page.
+  // (seconds per beat), pickup, click, everyLoop} or null for none. Set by
+  // the page. pickup: beats (maybe a fraction) of the tune before its first
+  // bar; the music comes in that much before the count ends, and the count
+  // stops there.
   countIn = () => null;
 
   countThenPlay() {
     this.stopCount();
-    const {beats = 0, perBar = 4, interval = 0.5, click = false} = this.countIn() || {};
+    const {beats = 0, perBar = 4, interval = 0.5, pickup = 0, click = false} = this.countIn() || {};
     if (!(beats > 0)) return this.start();
+    const musicAt = beats - Math.min(Math.max(pickup, 0), beats - 1);   // in beats from the first click
     const began = performance.now() + 50;   // the clicks start 50 ms from now too
-    if (click) this.clicks = scheduleClicks(beats, perBar, interval);
+    if (click) this.clicks = scheduleClicks(Math.ceil(musicAt), perBar, interval);
     let beat = 0;
     const tick = () => {
-      if (beat >= beats) {
+      if (beat >= musicAt) {
         this.timer = null;
         this.clicks = null;
         this.emit('count', null);
         return this.start();
       }
       this.emit('count', {left: beats - beat, beat: beat % perBar + 1, bar: Math.floor(beat / perBar) + 1, bars: Math.ceil(beats / perBar)});
-      beat += 1;
+      beat = Math.min(beat + 1, musicAt);
       // Against the clock, so the beats don't drift.
       this.timer = setTimeout(tick, Math.max(0, began + beat * interval * 1000 - performance.now()));
     };

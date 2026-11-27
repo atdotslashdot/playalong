@@ -44,6 +44,7 @@ function details(tune) {
   if (tune.bpm) parts.push(tune.target && tune.target !== tune.bpm ? `${recorded} → ${tune.target} bpm` : `${recorded} bpm`);
   if (tune.bpmEstimated) parts.push('bpm estimated');
   if (tune.start) parts.push(`starts ${tenths(tune.start)}`);
+  if (tune.pickup) parts.push(`pickup ${tune.pickup}`);
   if (!tune.src) parts.push('no recording');
   return parts.join(' · ');
 }
@@ -122,6 +123,7 @@ function openEditor(tune) {
   f.target.value = track.target_bpm ?? '';
   f.target.placeholder = 'same as recording';
   f.start.value = track.start ? tenths(Number(track.start)) : '';
+  f.pickup.value = track.pickup ?? '';
   $('editor-error').textContent = '';
   loadListen();
   $('editor').showModal();
@@ -209,8 +211,11 @@ tuneForm.addEventListener('submit', async event => {
     bpm_estimated: f.estimated.checked && f.bpm.value.trim() ? true : null,
     target_bpm: numberOrNull(f.target.value),
     start: start ? Math.round(start * 10) / 10 : null,
+    pickup: numberOrNull(f.pickup.value) || null,
   };
   if (!fields.title) return void ($('editor-error').textContent = 'A tune needs a title.');
+  const barNotes = Number((time || '4/4').split('/')[0]);
+  if (fields.pickup && fields.pickup >= barNotes) return void ($('editor-error').textContent = `Pickup: less than a bar (under ${barNotes}).`);
 
   // Check the recording is there, so a typo is caught now.
   if (fields.file && fields.file !== editing?.track.file) {

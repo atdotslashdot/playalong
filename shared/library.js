@@ -3,7 +3,7 @@
 // libraries.json in the site's root folder names the libraries (falling back
 // to libraries.example.json): {"libraries": [{name, title}]}. Each library is a
 // folder, libraries/<name>/, holding
-//   tunes.json  {"tunes": [{title, catalog?, arranger?, file?, bpm?, bpm_estimated?, target_bpm?, start?, key?, time?, id?}]}
+//   tunes.json  {"tunes": [{title, catalog?, arranger?, file?, bpm?, bpm_estimated?, target_bpm?, start?, pickup?, key?, time?, id?}]}
 //   mp3/        the recordings ("file" is a name in this folder)
 // See README.md for what each field means.
 //
@@ -106,6 +106,7 @@ async function fetchLibrary(entry) {
       bpmEstimated: !!track.bpm_estimated,   // worked out from the recording, not yet checked by ear
       target: Number(track.target_bpm) || bpm,
       start: Number(track.start) || 0,
+      pickup: Number(track.pickup) || 0,   // notes before bar 1, in the time signature's (crotchets in 4/4, quavers in 6/8)
       keySignature: track.key || '',
       time: track.time || '4/4',
       track,

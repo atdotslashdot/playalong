@@ -74,7 +74,9 @@
         An estimate can be half or double the real tempo, which matters once you set a performance bpm.</p>
 
       <label>Music starts at <input name="start" placeholder="0:00.0" inputmode="decimal" aria-describedby="start-help"></label>
-      <p id="start-help" class="help">Where the music begins in the recording. Play it, then press Mark start here. Changing the time moves the player there, so ▶ plays from it.</p>
+      <p id="start-help" class="help">Where the music begins in the recording (with a pickup, its first note). Play it, then press Mark start here. Changing the time moves the player there, so ▶ plays from it.</p>
+      <label>Pickup (anacrusis) <input name="pickup" type="number" min="0" step="any" inputmode="decimal" placeholder="none" aria-describedby="pickup-help"></label>
+      <p id="pickup-help" class="help">Notes before the first bar line, counted in the time signature's notes: crotchets in 4/4 (0.5 for one quaver), quavers in 6/8. The count-in on the Play page ends where the pickup comes in.</p>
 
       <div id="listen" class="listen">
         <audio preload="metadata"></audio>
