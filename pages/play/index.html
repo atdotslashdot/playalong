@@ -13,6 +13,8 @@
   <nav id="menu"></nav>
 
   <main>
+    <!-- Stays at the top of the screen; the list scrolls under it. -->
+    <div id="top">
     <form id="settings">
       <label class="list-choice">List <select name="list"></select></label>
       <details class="options">
@@ -52,6 +54,7 @@
     <div class="find-row">
       <input id="find" type="search" placeholder="Search this list (title or number)" aria-label="Search this list by title or catalog number" autocomplete="off">
       <span id="find-count" aria-live="polite"></span>
+    </div>
     </div>
     <p id="message" aria-live="polite"></p>
     <div id="sets"></div>

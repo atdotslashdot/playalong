@@ -169,13 +169,12 @@ $('find').addEventListener('input', () => {
   scrollToFind();
 });
 
-// While the search box has the keyboard, hide the player and keep the box at
-// the top of the screen. Taking it away again waits a moment, so a tap on a
-// result isn't caught by the player bar coming back under the finger.
+// While the search box has the keyboard, hide the player (the box is at the
+// top already). Taking it away again waits a moment, so a tap on a result
+// isn't caught by the player bar coming back under the finger.
 let findTimer;
-let findTop = 0;   // where the search box sits on the page (measured before it's pinned)
-// Scroll so the row, and the rows before and after it, are in view above the
-// player bar (centring the row when they aren't).
+// Scroll so the row, and the rows before and after it, are in view between
+// the top bar and the player bar (centring the row when they aren't).
 function showRow(row, behavior = 'smooth') {
   if (!row) return;
   const rows = [...$('sets').querySelectorAll('li.item:not([hidden])')];
@@ -183,20 +182,21 @@ function showRow(row, behavior = 'smooth') {
   const around = [rows[at - 1], row, rows[at + 1]].filter(Boolean);
   const bar = $('player').getBoundingClientRect();
   const bottom = bar.height ? bar.top : innerHeight;
-  const top = around[0].getBoundingClientRect().top, end = around.at(-1).getBoundingClientRect().bottom;
-  if (top >= 0 && end <= bottom) return;   // all in view already
+  const above = $('top').getBoundingClientRect().bottom;
+  const first = around[0].getBoundingClientRect().top, end = around.at(-1).getBoundingClientRect().bottom;
+  if (first >= above && end <= bottom) return;   // all in view already
   const box = row.getBoundingClientRect();
-  scrollTo({top: scrollY + box.top - Math.max(0, (bottom - box.height) / 2), behavior});
+  scrollTo({top: scrollY + box.top - above - Math.max(0, (bottom - above - box.height) / 2), behavior});
 }
 
+// While searching, the results start just under the top bar.
 function scrollToFind() {
-  if (document.body.classList.contains('finding')) scrollTo({top: findTop});
+  if (!document.body.classList.contains('finding')) return;
+  const sets = $('sets').getBoundingClientRect().top + scrollY;
+  scrollTo({top: Math.max(0, sets - $('top').offsetHeight - 8)});
 }
 $('find').addEventListener('focus', () => {
   clearTimeout(findTimer);
-  if (!document.body.classList.contains('finding')) {
-    findTop = $('find').closest('.find-row').getBoundingClientRect().top + scrollY - 8;
-  }
   document.body.classList.add('finding');
   setTimeout(scrollToFind, 300);   // after the keyboard has opened
 });
