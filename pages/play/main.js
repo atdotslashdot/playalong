@@ -174,6 +174,21 @@ $('find').addEventListener('input', () => {
 // result isn't caught by the player bar coming back under the finger.
 let findTimer;
 let findTop = 0;   // where the search box sits on the page (measured before it's pinned)
+// Scroll so the row, and the rows before and after it, are in view above the
+// player bar (centring the row when they aren't).
+function showRow(row, behavior = 'smooth') {
+  if (!row) return;
+  const rows = [...$('sets').querySelectorAll('li.item:not([hidden])')];
+  const at = rows.indexOf(row);
+  const around = [rows[at - 1], row, rows[at + 1]].filter(Boolean);
+  const bar = $('player').getBoundingClientRect();
+  const bottom = bar.height ? bar.top : innerHeight;
+  const top = around[0].getBoundingClientRect().top, end = around.at(-1).getBoundingClientRect().bottom;
+  if (top >= 0 && end <= bottom) return;   // all in view already
+  const box = row.getBoundingClientRect();
+  scrollTo({top: scrollY + box.top - Math.max(0, (bottom - box.height) / 2), behavior});
+}
+
 function scrollToFind() {
   if (document.body.classList.contains('finding')) scrollTo({top: findTop});
 }
@@ -270,7 +285,7 @@ $('sets').addEventListener('click', event => {
       if ($('find').value) {
         $('find').value = '';
         findRows();
-        rowOf.get(item)?.scrollIntoView({block: 'center'});
+        showRow(rowOf.get(item), 'instant');
       }
     }
   } else if (target.closest('.more')) {
@@ -549,7 +564,7 @@ function playItem(item, {autoplay = true} = {}) {
   const flat = list.sets.flatMap(set => set.items);
   save('position:' + list.id, {tune: item.tune, index: flat.indexOf(item)});
   for (const [other, row] of rowOf) row.classList.toggle('playing', other === item);
-  rowOf.get(item)?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  showRow(rowOf.get(item));
   message('');
   $('now-title').textContent = tune.title + (tune.catalog ? ` (${tune.catalog})` : '') + (tune.arranger ? `, arr. ${tune.arranger}` : '');
   // The item's own loop, else (outside practice lists, whose items say exactly
