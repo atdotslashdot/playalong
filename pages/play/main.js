@@ -911,7 +911,7 @@ function rememberLoop() {
   showTime();
 }
 
-// Speed, as a percentage of performance tempo.
+// Speed, as a fraction of performance tempo, shown as a tempo.
 function showSpeed() {
   const tune = current && library.byKey.get(current.tune);
   $('speed').textContent = tempoText(tune, speed);
@@ -919,14 +919,34 @@ function showSpeed() {
 }
 
 function setSpeed(value) {
-  speed = Math.min(Math.max(Math.round(value * 100) / 100, 0.5), 1.25);
+  speed = Math.min(Math.max(Math.round(value * 10000) / 10000, 0.5), 1.25);
   const tune = current && library.byKey.get(current.tune);
   player.setRate(performanceRate(tune) * speed);
   showSpeed();
   storeInItem();
 }
-$('slower').addEventListener('click', () => setSpeed(speed - 0.05));
-$('faster').addEventListener('click', () => setSpeed(speed + 0.05));
+
+// − and + move 1 bpm (1% for a tune without a tempo); holding one down repeats.
+function nudgeSpeed(direction) {
+  const tune = current && library.byKey.get(current.tune);
+  if (!tune?.target) return setSpeed(speed + direction * 0.01);
+  setSpeed((Math.round(tune.target * speed) + direction) / tune.target);
+}
+for (const [id, direction] of [['slower', -1], ['faster', 1]]) {
+  const b = $(id);
+  let timer = null;
+  const stop = () => { clearTimeout(timer); timer = null; };
+  const repeat = delay => { nudgeSpeed(direction); timer = setTimeout(() => repeat(Math.max(40, delay * 0.85)), delay); };
+  b.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    try { b.setPointerCapture(event.pointerId); } catch { /* the pointer has gone */ }
+    nudgeSpeed(direction);
+    timer = setTimeout(() => repeat(150), 450);   // held: keep going, a little faster
+  });
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(name, stop);
+  b.addEventListener('contextmenu', event => event.preventDefault());   // a long press isn't a menu
+  b.addEventListener('click', event => { if (event.detail === 0) nudgeSpeed(direction); });   // keyboard
+}
 $('speed').addEventListener('click', () => setSpeed(1));
 
 // ---- Practice parts: "+ Practice" ----
@@ -963,6 +983,13 @@ function openPart() {
   // The A and B in use (even with the loop off).
   f.from.value = loopSet ? precise(player.loop.start) : '';
   f.to.value = loopSet ? precise(player.loop.end) : '';
+  // The speed playing now (set with − and +) is offered too, if it isn't a 5% step.
+  f.speed.querySelector('.now')?.remove();
+  if (![...f.speed.options].some(option => Number(option.value) === speed)) {
+    const now = new Option('', String(speed));
+    now.className = 'now';
+    f.speed.add(now, [...f.speed.options].find(option => Number(option.value) > speed) ?? null);
+  }
   // The speeds as tempos for this tune: "≈120 bpm (80%)".
   for (const option of f.speed.options) {
     const percent = Math.round(Number(option.value) * 100);
@@ -970,7 +997,6 @@ function openPart() {
     option.text = tune?.target ? `${tempoText(tune, Number(option.value))} (${name})` : (percent === 100 ? '100% (performance)' : name);
   }
   f.speed.value = String(speed);
-  if (!f.speed.value) f.speed.value = '1';
   f.newname.value = '';
   $('part-error').textContent = '';
   showNewName();
@@ -1061,7 +1087,7 @@ function storeInItem() {
   list.sets[path.set].items[path.index] = part;
   current = part;
   saveAndKeep(`change ${titleOf(part)}`, {merge: true});
-  note(`Saved to this item: ${describeSection(library.byKey.get(tune), part) || 'whole tune'}${part.speed ? ` · ${Math.round(part.speed * 100)}%` : ''}.`);
+  note(`Saved to this item: ${describeSection(library.byKey.get(tune), part) || 'whole tune'}${part.speed ? ` · ${tempoText(library.byKey.get(tune), part.speed)}` : ''}.`);
   return true;
 }
 

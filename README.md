@@ -167,7 +167,7 @@ lists/<name>.json           one of those lists (a file from Export)
   or B, turning the loop on or off, or changing the speed is saved to it straight
   away (a note under the player says so; **Undo** takes it back), and so is the
   loop's note.
-- **Speed:** − and + change it in steps of 5% of performance tempo; tap the
+- **Speed:** − and + change it by 1 bpm (hold one down to keep going); tap the
   tempo to go back to 100%.
 
 ## Browser caching
