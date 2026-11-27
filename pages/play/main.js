@@ -1,10 +1,11 @@
 // The Play page: choose one of your lists, play through its sets, and edit it
 // (add tunes, reorder by dragging, move between sets).
 //
-// Lists are made on the Lists page and kept in this browser (shared/lists.js).
-// The tunes come from the library the list belongs to (shared/library.js).
-// Each library also appears as "All tunes A–Z": every tune in the library,
-// made fresh each time, so new tunes appear in it by themselves.
+// Lists are made on the Lists page and kept in this browser (shared/lists.js);
+// a list can hold tunes from any library (shared/library.js). After your
+// lists come the site's lists (lists.json, read-only) and, for each library,
+// "All tunes A–Z": every tune in it, made fresh each time, so new tunes appear
+// in it by themselves.
 // Every list remembers the last tune played, to carry on from there.
 //
 // A list's items can be part of a tune and at a practice speed:
@@ -12,15 +13,15 @@
 // from/to in seconds (with a `to` it loops, unless loop is false), speed as a
 // fraction of performance tempo, label your own description of it.
 // Changing A, B, the loop or the speed while an item plays saves it to that
-// item straight away. In All tunes A–Z (which has no items to keep them) the
+// item straight away. In read-only lists (All tunes A–Z, the site's lists) the
 // A and B of each tune are remembered in this browser, even with the loop off.
 // "+ Practice" adds the playing tune (or its loop) to a list; the same tune
 // can be added many times.
 
 import {rememberSettings} from '../../settings.js';
-import {loadConfig, loadLibrary, performanceRate, byTitle, tuneMatches} from '../../shared/library.js';
+import {loadAll, performanceRate, byTitle, tuneMatches} from '../../shared/library.js';
 import {allLists, getList, saveList, undo, lastChange, createList, listDate} from '../../shared/lists.js';
-import {exportList, printList, shareList, copyList, emptyList, removeList} from '../../shared/list-tools.js';
+import {exportList, printList, shareList, copyList, emptyList, removeList, loadSiteLists} from '../../shared/list-tools.js';
 import {el} from '../../shared/dom.js';
 import {load, save} from '../../shared/storage.js';
 import {Player} from '../../shared/player.js';
@@ -35,12 +36,13 @@ function button(text, className, label) {
   return node;
 }
 
-const config = await loadConfig();
-const libraries = config.playlists || [];
+// Every library's tunes: {libraries, tunes, byKey}.
+const library = await loadAll();
+const libraries = library.libraries.map(l => l.entry);
+const siteLists = await loadSiteLists(library.tunes);
 const player = new Player(document.querySelector('audio'));
 
 let list = null;        // the list shown
-let library = null;     // its tunes: {tunes, byKey}
 let editing = new URLSearchParams(location.search).has('edit');   // a new list opens ready to fill
 let current = null;     // the item playing (an object inside list.sets)
 let speed = 1;          // fraction of performance tempo
@@ -52,11 +54,12 @@ const rowOf = new Map();   // item → its <li>
 
 const form = $('settings');
 const select = form.elements.list;
-// The lists (newest date first), then each library's "All tunes".
+// Your lists (newest date first), the site's lists, then each library's "All tunes".
 function fillSelect() {
   const chosen = select.value;
   select.replaceChildren();
   for (const saved of allLists()) select.add(new Option(saved.name, saved.id));
+  for (const site of siteLists) select.add(new Option(`${site.name} (on the site)`, site.id));
   for (const entry of libraries) {
     select.add(new Option(libraries.length > 1 ? `All tunes A–Z: ${entry.title || entry.name}` : 'All tunes A–Z', 'all:' + entry.name));
   }
@@ -64,12 +67,18 @@ function fillSelect() {
 }
 fillSelect();
 
-// A list from storage, or the "All tunes" list of a library (its tunes are
-// filled in once the library has loaded).
+// A list from storage, one of the site's lists, or a library's "All tunes".
+// The site's lists and All tunes are read-only.
 function findList(id) {
+  if (id?.startsWith('site:')) {
+    const site = siteLists.find(l => l.id === id);
+    return site && {...structuredClone(site), readOnly: true};
+  }
   if (!id?.startsWith('all:')) return getList(id);
   const entry = libraries.find(l => 'all:' + l.name === id);
-  return entry && {id, name: 'All tunes A–Z', all: true, library: entry.name, sets: []};
+  if (!entry) return null;
+  const tunes = library.tunes.filter(tune => tune.library === entry.name).sort(byTitle);
+  return {id, name: 'All tunes A–Z', readOnly: true, sets: [{name: 'A–Z', items: tunes.map(tune => ({tune: tune.key}))}]};
 }
 
 const settings = () => ({
@@ -88,20 +97,11 @@ const updateSettings = rememberSettings(form, {onChange: () => {
 async function openList(id) {
   const chosen = id && findList(id);
   if (!chosen) return showEmpty();
-  const entry = libraries.find(l => l.name === chosen.library) || libraries[0];
-  try {
-    library = await loadLibrary(entry);
-  } catch (error) {
-    message(`Couldn't load the tunes: ${error.message}`);
-    return;
-  }
-  if (chosen.all) {
-    chosen.sets = [{name: 'A–Z', items: [...library.tunes].sort(byTitle).map(tune => ({tune: tune.key}))}];
-  }
   list = chosen;
   current = null;
-  if (list.all) editing = false;
+  if (list.readOnly) editing = false;
   render();
+  if (library.failed.length) message(`Couldn't load some tunes: ${library.failed.join('; ')}`);
   // Carry on from the last tune played in this list.
   const items = list.sets.flatMap(set => set.items);
   const last = load('position:' + list.id, null);
@@ -130,7 +130,7 @@ function message(text) { $('message').textContent = text; }
 
 function render() {
   $('list-name').textContent = list.name;
-  $('edit').hidden = !!list.all;
+  $('edit').hidden = !!list.readOnly;
   $('edit').textContent = editing ? 'Done' : 'Edit';
   $('edit').setAttribute('aria-pressed', editing);
   document.body.classList.toggle('editing', editing);
@@ -142,7 +142,7 @@ function render() {
     if (document.activeElement !== $('tool-name')) $('tool-name').value = list.name;
     $('tool-date').value = listDate(list);
   }
-  if (select.selectedOptions[0] && !list.all) select.selectedOptions[0].text = list.name;
+  if (select.selectedOptions[0] && !list.readOnly) select.selectedOptions[0].text = list.name;
   showUndo();
   findRows();
 }
@@ -241,7 +241,7 @@ function renderItem(item, i) {
   if (item.label) title.append(el('span', 'note', item.label));
   main.append(el('span', 'pos', i + 1), title, el('span', 'meta', describe(tune, item)));
   row.append(main);
-  if (!list.all) row.append(button('⋯', 'more', `Options for ${tune?.title ?? item.tune}`));
+  if (!list.readOnly) row.append(button('⋯', 'more', `Options for ${tune?.title ?? item.tune}`));
   return row;
 }
 
@@ -393,7 +393,7 @@ $('add-set').addEventListener('click', () => {
 // ---- Undo ----
 
 function showUndo() {
-  const last = list?.all ? null : lastChange();
+  const last = list?.readOnly ? null : lastChange();
   $('undo').hidden = !last;
   if (last) $('undo').textContent = `Undo ${last.what}`;
 }
@@ -511,9 +511,35 @@ function applyDragOrder() {
 let pickerSet = 0;
 let pickerShown = [];   // tunes in the picker not yet in the list
 
+// "From": each library, or all of them. It starts on the library most of
+// the list's tunes come from, else the one last used.
+const pickerFrom = $('picker-from');
+for (const entry of libraries) pickerFrom.add(new Option(entry.title || entry.name, entry.name));
+pickerFrom.add(new Option('All libraries', ''));
+$('picker-from-label').hidden = libraries.length < 2;
+const libraryTitle = name => libraries.find(entry => entry.name === name)?.title || name;
+
+function usualLibrary() {
+  const counts = new Map();
+  for (const item of list.sets.flatMap(set => set.items)) {
+    const name = library.byKey.get(item.tune)?.library;
+    if (name) counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  const most = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const last = load('picker-from', null);
+  return most ?? (libraries.some(entry => entry.name === last) || last === '' ? last : libraries[0]?.name ?? '');
+}
+
+pickerFrom.addEventListener('change', () => {
+  save('picker-from', pickerFrom.value);
+  renderPicker();
+  $('picker-search').focus();
+});
+
 function openPicker(s) {
   pickerSet = s;
   $('picker-title').textContent = `Add to ${list.sets[s].name}`;
+  pickerFrom.value = usualLibrary();
   $('picker-search').value = '';
   renderPicker();
   $('picker').showModal();
@@ -524,7 +550,8 @@ function renderPicker() {
   const words = $('picker-search').value.trim().toLowerCase();
   const used = new Map();
   list.sets.forEach(set => set.items.forEach(item => used.set(item.tune, set.name)));
-  const tunes = [...library.tunes].sort(byTitle).filter(tune => tuneMatches(tune, words));
+  const from = pickerFrom.value;
+  const tunes = library.tunes.filter(tune => (!from || tune.library === from) && tuneMatches(tune, words)).sort(byTitle);
   pickerShown = tunes.filter(tune => !used.has(tune.key));
   $('add-all').textContent = `Add all ${pickerShown.length} not in the list`;
   $('add-all').hidden = !pickerShown.length;
@@ -535,7 +562,9 @@ function renderPicker() {
     const name = el('span', 'title', tune.title);
     if (tune.catalog) name.append(el('span', 'cat', `(${tune.catalog})`));
     if (tune.arranger) name.append(el('span', 'arr', `arr. ${tune.arranger}`));
-    b.append(name, el('span', 'meta', used.has(tune.key) ? `✓ in ${used.get(tune.key)}` : (tune.src ? '' : 'no recording')));
+    const where = !from && libraries.length > 1 ? libraryTitle(tune.library) : '';
+    const state = used.has(tune.key) ? `✓ in ${used.get(tune.key)}` : (tune.src ? '' : 'no recording');
+    b.append(name, el('span', 'meta', [where, state].filter(Boolean).join(' · ')));
     if (!tune.src) b.classList.add('missing');
     li.append(b);
     return li;
@@ -576,9 +605,9 @@ function playItem(item, {autoplay = true} = {}) {
   showRow(rowOf.get(item));
   message('');
   $('now-title').textContent = tune.title + (tune.catalog ? ` (${tune.catalog})` : '') + (tune.arranger ? `, arr. ${tune.arranger}` : '');
-  // The item's own loop; in All tunes A–Z, the A and B last used with this
-  // tune, with the loop off.
-  const remembered = list.all && load(loopsKey(), {})[item.tune];
+  // The item's own loop; in a read-only list (All tunes A–Z, the site's
+  // lists), the A and B last used with this tune there, with the loop off.
+  const remembered = list.readOnly && item.to == null && load(LOOPS, {})[item.tune];
   const loop = item.to != null ? {start: item.from ?? tune.start, end: item.to, on: item.loop !== false}
     : remembered ? {start: remembered.from, end: remembered.to, on: false} : null;
   loopSet = !!loop;
@@ -841,15 +870,15 @@ $('fine').addEventListener('keydown', event => {
   if (event.key === 'Enter' && event.target.matches('[data-point]')) event.target.blur();
 });
 
-const loopsKey = () => 'loops:' + list.library;
+const LOOPS = 'loops';   // {tuneKey: {from, to}}, for read-only lists
 
-// After A or B moves: save it to the item, or (in All tunes A–Z) remember it for the tune.
+// After A or B moves: save it to the item, or (in a read-only list) remember it for the tune.
 function rememberLoop() {
   if (!current) return;
   if (storeInItem()) return showTime();
-  const loops = load(loopsKey(), {});
+  const loops = load(LOOPS, {});
   loops[current.tune] = {from: round(player.loop.start), to: round(player.loop.end)};
-  save(loopsKey(), loops);
+  save(LOOPS, loops);
   note('A and B remembered for this tune.');
   showTime();
 }
@@ -905,7 +934,7 @@ function openPart({item = null} = {}) {
   $('part-target').hidden = !!item;
 
   if (!item) {
-    const lists = allLists().filter(l => l.library === list.library);
+    const lists = allLists();
     f.target.replaceChildren(...lists.map(l => new Option(l.name, l.id)), new Option('New list…', 'new'));
     const last = load('practice-target', null);
     f.target.value = lists.some(l => l.id === last) ? last : (lists[0]?.id ?? 'new');
@@ -982,7 +1011,7 @@ partForm.addEventListener('submit', event => {
 
   let target;
   if (f.target.value === 'new') {
-    target = createList({name: f.newname.value.trim() || 'Practice', library: list.library, sets: 1});
+    target = createList({name: f.newname.value.trim() || 'Practice', sets: 1});
     const firstAll = [...select.options].find(option => option.value.startsWith('all:'));
     select.add(new Option(target.name, target.id), firstAll);
   } else {
@@ -1018,7 +1047,7 @@ function partFromPlayer() {
 }
 
 function storeInItem() {
-  if (!list || list.all || !current) return false;
+  if (!list || list.readOnly || !current) return false;
   const path = locate(current);
   if (!path) return false;
   const {tune, label} = current;

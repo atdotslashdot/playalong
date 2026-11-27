@@ -1,11 +1,12 @@
 // shared/lists.js — your lists (gig set lists, practice lists...), kept in this browser.
 //
 // A list is
-//   {id, name, library, sets: [{name, items: [item]}], date, updated}
+//   {id, name, sets: [{name, items: [item]}], date, updated}
 // date: the list's day as "2026-11-27" (for a gig, the gig's date; you can change it);
-// updated: when it last changed, in ms.
-// where `library` is a playlist name from playlists.json and an item is
-//   {tune, from?, to?, loop?, speed?, label?}   (tune: a tune key from that library)
+// updated: when it last changed, in ms. An item is
+//   {tune, from?, to?, loop?, speed?, label?}
+// where tune is a tune's key ("library/file", see shared/library.js), so a
+// list can mix tunes from any library.
 //
 // Every change is saved straight away. The version before each change is
 // kept so that undo() can put it back.
@@ -24,8 +25,7 @@ export function dayOf(ms = Date.now()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// A list's date; lists from before dates existed use when they were made or last changed.
-export const listDate = list => list.date || ((list.created || list.updated) ? dayOf(list.created || list.updated) : '');
+export const listDate = list => list.date || '';
 
 // "2026-11-27", or a date and time starting with one, else null.
 export const readDate = text => (/^\d{4}-\d{2}-\d{2}/.test(text ?? '') && !Number.isNaN(Date.parse(text.slice(0, 10))) ? text.slice(0, 10) : null);
@@ -80,9 +80,9 @@ export function newId() {
   return globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
-export function createList({name, library, sets = 1, date}) {
+export function createList({name, sets = 1, date}) {
   const list = {
-    id: newId(), name, library, date: readDate(date) || dayOf(),
+    id: newId(), name, date: readDate(date) || dayOf(),
     sets: Array.from({length: sets}, (_, i) => ({name: `Set ${i + 1}`, items: []})),
   };
   saveList(list, `create ${name}`);
@@ -94,54 +94,6 @@ export function duplicateList(id, name) {
   list.id = newId();
   list.name = name;
   list.date = dayOf();
-  delete list.created;
   saveList(list, `copy ${name}`);
   return list;
-}
-
-// ---- Importing order numbers from the first version of the player ----
-
-// An order number like "2_05" or "2.05" means set 2, position 5. "9999…" and
-// "ZZZZ" mean "not in the set list". Returns {set, position} or null.
-export function parseOrder(value) {
-  const text = String(value ?? '').trim();
-  if (!text || /^z/i.test(text) || /^9999/.test(text)) return null;
-  const match = text.match(/^(\d+)\s*[_.\-]\s*(\d+)$/);
-  if (match) return {set: Number(match[1]), position: Number(match[2])};
-  if (/^\d+$/.test(text)) return {set: 0, position: Number(text)};
-  return null;
-}
-
-// Build a gig list's sets from tunes and their order numbers
-// ({tuneKey: value}). Numbers without a set prefix go in a set of their own.
-export function setsFromOrder(tunes, orderOf) {
-  const sets = new Map();
-  for (const tune of tunes) {
-    const order = parseOrder(orderOf(tune));
-    if (!order) continue;
-    if (!sets.has(order.set)) sets.set(order.set, []);
-    sets.get(order.set).push({tune, position: order.position});
-  }
-  const numbered = [...sets.keys()].filter(n => n > 0).sort((a, b) => a - b);
-  const result = numbered.map(n => ({name: `Set ${n}`, entries: sets.get(n)}));
-  if (sets.has(0)) result.push({name: numbered.length ? 'Other' : 'Set 1', entries: sets.get(0)});
-  return result.map(({name, entries}) => ({
-    name,
-    items: entries
-      .sort((a, b) => a.position - b.position || a.tune.title.localeCompare(b.tune.title))
-      .map(({tune}) => ({tune: tune.key})),
-  }));
-}
-
-// The order numbers the first version saved in this browser for a library,
-// falling back to the "order" field in the library file.
-export function oldOrder(entry, tunes) {
-  const saved = load('order:' + entry.name, null);
-  if (saved) return tune => saved[tune.key] ?? tune.order;
-  const old = entry.importOldOrder && load('uidValues', null);
-  if (Array.isArray(old)) {
-    const byIndex = Object.fromEntries(old.map(({uid, value}) => [uid, String(value).replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()]));
-    return tune => byIndex[tune.index] ?? tune.order;
-  }
-  return tune => tune.order;
 }

@@ -121,7 +121,10 @@
       <h2 id="picker-title">Add tunes</h2>
       <button value="done">Done</button>
     </form>
-    <input id="picker-search" type="search" placeholder="Search tunes (title or number)" aria-label="Search tunes">
+    <div class="picker-row">
+      <label id="picker-from-label">From <select id="picker-from"></select></label>
+      <input id="picker-search" type="search" placeholder="Search tunes (title or number)" aria-label="Search tunes">
+    </div>
     <button id="add-all" type="button" title="Add every tune shown below that isn't in the list yet">Add all</button>
     <ul id="picker-list"></ul>
   </dialog>

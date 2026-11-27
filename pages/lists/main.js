@@ -1,19 +1,19 @@
 // The Lists page: make, copy, rename and delete your lists (kept in this
-// browser by shared/lists.js).
+// browser by shared/lists.js), see the site's lists (lists.json) and make a
+// new lists file for the site.
 
-import {loadConfig, loadLibrary} from '../../shared/library.js';
+import {loadAll, loadLibraries} from '../../shared/library.js';
 import {downloadBackup, restoreBackup} from '../../shared/backup.js';
 import {chooseFile} from '../../shared/files.js';
-import {exportList, printList, shareList, describeList, copyList, emptyList, removeList} from '../../shared/list-tools.js';
+import {exportList, printList, shareList, describeList, copyList, emptyList, removeList, loadSiteLists, downloadListsFile} from '../../shared/list-tools.js';
 import {el} from '../../shared/dom.js';
-import {readList, decodeLink, readShortLink, shortLinkLibrary} from '../../shared/share.js';
-import {allLists, getList, saveList, createList, undo, lastChange,
-  setsFromOrder, oldOrder, listDate, dayOf} from '../../shared/lists.js';
+import {readList, decodeLink, readShortLink} from '../../shared/share.js';
+import {allLists, getList, saveList, createList, undo, lastChange, listDate, dayOf} from '../../shared/lists.js';
 
 const $ = id => document.getElementById(id);
-const config = await loadConfig();
-const libraries = config.playlists || [];
-const libraryTitle = name => libraries.find(l => l.name === name)?.title || name;
+const all = await loadAll();   // every library's tunes
+const libraryNames = (await loadLibraries()).map(entry => entry.name);
+const siteLists = await loadSiteLists(all.tunes);
 
 function button(text, run) {
   const node = el('button', '', text);
@@ -27,12 +27,6 @@ const playLink = list => `../play/?list=${encodeURIComponent(list.id)}`;
 const niceDate = day => new Date(`${day}T12:00`).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
 const today = () => niceDate(form.elements.date.value || dayOf());
 
-for (const select of document.querySelectorAll('select[name=library]')) {
-  for (const entry of libraries) select.add(new Option(entry.title || entry.name, entry.name));
-}
-// With only one library there's nothing to choose.
-$('library-choice').hidden = libraries.length < 2;
-
 function render() {
   const lists = allLists();
   if (!lists.length) {
@@ -40,19 +34,35 @@ function render() {
   } else {
     $('lists').replaceChildren(...lists.map(renderList));
   }
+  $('site-lists').replaceChildren(...(siteLists.length ? siteLists.map(renderSiteList) : [el('p', 'note', 'None yet.')]));
   const last = lastChange();
   $('undo').hidden = !last;
   if (last) $('undo').textContent = `Undo ${last.what}`;
+}
+
+const sizeOf = list => {
+  const tunes = list.sets.reduce((total, set) => total + set.items.length, 0);
+  const sets = list.sets.length === 1 ? '' : ` in ${list.sets.length} sets`;
+  return `${tunes === 1 ? '1 tune' : `${tunes} tunes`}${sets}`;
+};
+
+// One of the site's lists: play it, or copy it to make your own.
+function renderSiteList(list) {
+  const card = el('article', 'card');
+  const title = el('a', 'name', list.name);
+  title.href = playLink(list);
+  const details = sizeOf(list) + (list.date ? ` · ${niceDate(list.date)}` : '');
+  const actions = el('div', 'actions');
+  actions.append(button('Copy to my lists', () => addList({list, unmatched: 0})));
+  card.append(title, el('p', 'details', details), actions);
+  return card;
 }
 
 function renderList(list) {
   const card = el('article', 'card');
   const title = el('a', 'name', list.name);
   title.href = playLink(list);
-  const tunes = list.sets.reduce((total, set) => total + set.items.length, 0);
-  const sets = list.sets.length === 1 ? '' : ` in ${list.sets.length} sets`;
-  const details = `${tunes === 1 ? '1 tune' : `${tunes} tunes`}${sets}`
-    + (libraries.length > 1 ? ` · ${libraryTitle(list.library)}` : '');
+  const details = sizeOf(list);
   const actions = el('div', 'actions');
   actions.append(
     button('Copy', () => {
@@ -98,23 +108,9 @@ form.addEventListener('submit', event => {
   const list = createList({
     name,
     sets: Number(form.elements.sets.value),
-    library: form.elements.library.value || libraries[0]?.name,
     date: form.elements.date.value,
   });
   location.href = playLink(list) + '&edit=1';
-});
-
-$('import').addEventListener('submit', async event => {
-  event.preventDefault();
-  const entry = libraries.find(l => l.name === event.target.elements.library.value) || libraries[0];
-  const {tunes} = await loadLibrary(entry);
-  const sets = setsFromOrder(tunes, oldOrder(entry, tunes));
-  if (!sets.length) return message('No order numbers found to bring in.');
-  const list = createList({name: `${entry.title || entry.name} (old order)`, library: entry.name, sets: 0});
-  list.sets = sets;
-  saveList(list, `fill ${list.name}`);
-  render();
-  message(`Made ${list.name} with ${sets.map(set => `${set.name}: ${set.items.length}`).join(', ')}.`);
 });
 
 $('undo').addEventListener('click', () => {
@@ -125,22 +121,16 @@ $('undo').addEventListener('click', () => {
 
 // ---- Export, share and import ----
 
-// Add a list from an exported file or a link. A list with the same name
-// gets "(2)" added, so nothing is overwritten.
-const libraryFor = name => libraries.find(l => l.name === name) || libraries[0];
+// Add a list from an exported file, a link or the site. A list with the same
+// name gets "(2)" added, so nothing is overwritten.
+const importData = data => addList(readList(data, all.tunes));
 
-async function importData(data) {
-  const entry = libraryFor(data?.list?.library);
-  const {tunes} = await loadLibrary(entry);
-  addList(readList(data, tunes), entry);
-}
-
-function addList({list, unmatched}, entry) {
+function addList({list, unmatched}) {
   const names = new Set(allLists().map(l => l.name));
   let name = list.name;
   for (let n = 2; names.has(name); n++) name = `${list.name} (${n})`;
-  const created = createList({name, library: entry.name, sets: 0, date: list.date});
-  created.sets = list.sets;
+  const created = createList({name, sets: 0, date: list.date});
+  created.sets = structuredClone(list.sets);
   saveList(created, `import ${name}`);
   render();
   const count = list.sets.reduce((total, set) => total + set.items.length, 0);
@@ -166,10 +156,9 @@ async function importFromLink() {
   try {
     const code = match[1];
     if (code[0] === 'c') {
-      // A short link: its tunes are found in the server's tunes file.
-      const entry = libraryFor(shortLinkLibrary(code.slice(1)));
-      const found = readShortLink(code.slice(1), (await loadLibrary(entry)).tunes);
-      if (confirm(`Add the list “${describeList(found.list)}” to this browser?`)) addList(found, entry);
+      // A short link: its tunes are found in the server's tunes files.
+      const found = readShortLink(code.slice(1), all.tunes, libraryNames);
+      if (confirm(`Add the list “${describeList(found.list)}” to this browser?`)) addList(found);
       return;
     }
     const data = await decodeLink(code);
@@ -179,6 +168,28 @@ async function importFromLink() {
     message(`Couldn't open that link: ${error.message}`);
   }
 }
+
+// ---- The lists file for the site ----
+// Ticked: the site's lists now, then any of yours. Each becomes a list on the site.
+
+$('publish').addEventListener('click', () => {
+  const choices = [...siteLists.map(list => ({list, on: true, where: 'on the site'})),
+    ...allLists().map(list => ({list, on: false, where: 'yours'}))];
+  $('publish-choices').replaceChildren(...choices.map(({list, on, where}, i) => {
+    const label = el('label', 'inline');
+    const box = Object.assign(el('input'), {type: 'checkbox', checked: on, value: i});
+    label.append(box, ` ${list.name} `, el('span', 'note', `(${where}, ${sizeOf(list)})`));
+    return label;
+  }));
+  const dialog = $('publish-dialog');
+  dialog.returnValue = '';
+  dialog.showModal();
+  dialog.addEventListener('close', async () => {
+    if (dialog.returnValue !== 'ok') return;
+    const picked = [...$('publish-choices').querySelectorAll('input:checked')].map(box => choices[box.value].list);
+    message(await downloadListsFile(picked));
+  }, {once: true});
+});
 
 // ---- Backup ----
 

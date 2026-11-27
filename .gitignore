@@ -1,3 +1,6 @@
-# Your own recordings and playlists stay out of git (see README.md).
+# Your own libraries, recordings and lists stay out of git (see README.md).
 *.mp3
-playlists.json
+libraries.json
+lists.json
+libraries/*
+!libraries/example/

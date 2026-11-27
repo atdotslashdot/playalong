@@ -134,3 +134,9 @@ dialog form { display: block; margin: 0; }
 #play-options label.inline { display: flex; flex-direction: row; align-items: center; gap: .5rem; margin: .5rem 0; }
 #play-options select { min-height: 2.5rem; }
 #play-options .row-end { display: flex; justify-content: flex-end; margin-top: .75rem; }
+
+/* The add-tunes box: which library, and the search. */
+.picker-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+.picker-row label { display: flex; align-items: center; gap: .4rem; }
+.picker-row select { min-height: 2.75rem; }
+.picker-row #picker-search { flex: 1 1 12rem; width: auto; margin: 0; }

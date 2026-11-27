@@ -1,9 +1,14 @@
 // shared/library.js — loading the tunes from the server.
 //
-// playlists.json in the site's root folder lists the libraries (falling back to
-// playlists.example.json). Each library is a JSON file of tunes:
-//   {"playlist": [{title, catalog?, arranger?, file?, bpm?, bpm_estimated?, target_bpm?, start?, key?, time?, id?, order?}]}
+// libraries.json in the site's root folder names the libraries (falling back
+// to libraries.example.json): {"libraries": [{name, title}]}. Each library is a
+// folder, libraries/<name>/, holding
+//   tunes.json  {"tunes": [{title, catalog?, arranger?, file?, bpm?, bpm_estimated?, target_bpm?, start?, key?, time?, id?}]}
+//   mp3/        the recordings ("file" is a name in this folder)
 // See README.md for what each field means.
+//
+// A tune's key is its library's name, "/", then its id, file or title, e.g.
+// "band/AllOfMe.mp3", so a list can hold tunes from any library.
 
 import {load, save, remove} from './storage.js';
 
@@ -17,17 +22,17 @@ export async function loadJSON(url) {
   return response.json();
 }
 
-// The site's configuration: {playlists: [{name, title, file, ...}]}.
-export async function loadConfig() {
-  try {
-    return await loadJSON(new URL('playlists.json', root));
-  } catch {
-    return loadJSON(new URL('playlists.example.json', root));
-  }
+// The libraries: [{name, title}].
+let config;
+export function loadLibraries() {
+  config ||= loadJSON(new URL('libraries.json', root))
+    .catch(() => loadJSON(new URL('libraries.example.json', root)))
+    .then(file => file.libraries || []);
+  return config;
 }
 
-// Each tune's key: its id, else its file, else its title; a repeat gets "#2", "#3"...
-// Lists refer to tunes by this key, so it mustn't change when the file is reordered.
+// A tune's key within its library: its id, else its file, else its title; a
+// repeat gets "#2", "#3"... It mustn't change when the file is reordered.
 export function tuneKeys(tracks) {
   const seen = {};
   return tracks.map(track => {
@@ -52,7 +57,8 @@ const withoutBlanks = track => Object.fromEntries(Object.entries(track).filter((
 // The server's tracks with the edits on top, and the edits still needed.
 export function applyEdits(serverTracks, edits = {}) {
   const serverKeys = tuneKeys(serverTracks);
-  const changes = {};
+  // Changes for tunes the file doesn't have (yet) are kept, unused.
+  const changes = Object.fromEntries(Object.entries(edits.changes || {}).filter(([key]) => !serverKeys.includes(key)));
   const merged = serverTracks.map((track, i) => {
     const change = edits.changes?.[serverKeys[i]];
     if (!change) return track;
@@ -68,9 +74,9 @@ export function applyEdits(serverTracks, edits = {}) {
 
 const cache = new Map();
 
-// The tunes of one library (an entry from playlists.json), with your edits:
-// {entry, tunes: [tune], byKey: Map, edits, editCount, ...}. A tune is
-// {key, title, catalog, arranger, file, src, bpm, target, start, keySignature, time, order, index,
+// The tunes of one library (an entry from libraries.json), with your edits:
+// {entry, folder (its URL), tunes: [tune], byKey: Map, edits, editCount, ...}. A tune is
+// {key, library, title, catalog, arranger, file, src, bpm, target, start, keySignature, time, index,
 //  track (its fields as in the file), changed, added}.
 export function loadLibrary(entry, {fresh = false} = {}) {
   if (fresh || !cache.has(entry.name)) cache.set(entry.name, fetchLibrary(entry));
@@ -78,38 +84,37 @@ export function loadLibrary(entry, {fresh = false} = {}) {
 }
 
 async function fetchLibrary(entry) {
-  const url = new URL(entry.file, root);
-  const file = await loadJSON(url);
-  const serverTracks = file.playlist || [];
+  const folder = new URL(`libraries/${entry.name}/`, root);
+  const file = await loadJSON(new URL('tunes.json', folder));
+  const serverTracks = file.tunes || [];
   const {tracks, edits} = applyEdits(serverTracks, load(editsKey(entry), {}));
   save(editsKey(entry), edits);   // forget edits the server now has
   const keys = tuneKeys(tracks);
   const serverKeys = tuneKeys(serverTracks);
-  const targetField = entry.targetBpmField || 'target_bpm';
   const tunes = tracks.map((track, index) => {
     const bpm = Number(track.bpm) || null;
     return {
-      key: keys[index],
+      key: `${entry.name}/${keys[index]}`,
+      library: entry.name,
       index,
       title: track.title || '(untitled)',
       catalog: track.catalog || '',   // the band's number for it, e.g. "V16"
       arranger: track.arranger || '',   // to tell apart two arrangements of a tune
       file: track.file || null,
-      src: track.file ? new URL(track.file, url).href : null,
+      src: track.file ? new URL(`mp3/${track.file}`, folder).href : null,   // see recordingURL
       bpm,
       bpmEstimated: !!track.bpm_estimated,   // worked out from the recording, not yet checked by ear
-      target: Number(track[targetField]) || bpm,
+      target: Number(track.target_bpm) || bpm,
       start: Number(track.start) || 0,
       keySignature: track.key || '',
       time: track.time || '4/4',
-      order: track.order ?? '',
       track,
       added: index >= serverTracks.length,
       changed: index < serverTracks.length && !!edits.changes[serverKeys[index]],
     };
   });
   return {
-    entry, url, file, serverTracks, edits, tunes, targetField,
+    entry, folder, file, serverTracks, edits, tunes,
     byKey: new Map(tunes.map(tune => [tune.key, tune])),
     editCount: Object.keys(edits.changes).length + edits.added.length,
   };
@@ -149,10 +154,25 @@ export function forgetEdits(library) {
   return loadLibrary(library.entry, {fresh: true});
 }
 
+// Every library's tunes: {libraries: [library], tunes: [tune], byKey: Map}.
+// A library that can't be loaded is left out (its error is in `failed`).
+export async function loadAll() {
+  const entries = await loadLibraries();
+  const results = await Promise.allSettled(entries.map(entry => loadLibrary(entry)));
+  const libraries = results.filter(r => r.status === 'fulfilled').map(r => r.value);
+  const failed = results.flatMap((r, i) => (r.status === 'rejected' ? [`${entries[i].title || entries[i].name}: ${r.reason.message}`] : []));
+  const tunes = libraries.flatMap(library => library.tunes);
+  return {libraries, tunes, byKey: new Map(tunes.map(tune => [tune.key, tune])), failed};
+}
+
 // The whole tunes file with your edits, ready to copy to the server.
 export function libraryFileText(library) {
-  return JSON.stringify({...library.file, playlist: library.tunes.map(tune => tune.track)}, null, 2) + '\n';
+  return JSON.stringify({...library.file, tunes: library.tunes.map(tune => tune.track)}, null, 2) + '\n';
 }
+
+// Where a library's files go on the server, and a recording's address.
+export const libraryFolder = entry => `libraries/${entry.name}/`;
+export const recordingURL = (library, file) => new URL(`mp3/${file}`, library.folder).href;
 
 // The playback rate for performance tempo: e.g. recorded at 200 bpm, played at 180 → 0.9.
 export const performanceRate = tune => (tune?.bpm && tune.target ? tune.target / tune.bpm : 1);

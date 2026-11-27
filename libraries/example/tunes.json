@@ -1,0 +1,7 @@
+{
+  "tunes": [
+    {"title": "Example tune 1", "file": "example-tune-1.mp3", "bpm": 120, "target_bpm": 100},
+    {"title": "Example tune 2", "file": "example-tune-2.mp3", "bpm": 96},
+    {"title": "A tune with no recording yet"}
+  ]
+}

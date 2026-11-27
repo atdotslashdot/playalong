@@ -6,8 +6,8 @@
 import {download} from './files.js';
 
 // The localStorage keys this site uses: exact names, and prefixes ending in ':'.
-const KEYS = ['lists', 'practice-target', 'uidValues'];
-const PREFIXES = ['tune-edits:', 'loops:', 'position:', 'order:', 'settings:'];
+const KEYS = ['lists', 'loops', 'practice-target', 'picker-from'];
+const PREFIXES = ['tune-edits:', 'position:', 'settings:'];
 const ours = key => KEYS.includes(key) || PREFIXES.some(prefix => key.startsWith(prefix));
 
 export function backupData() {

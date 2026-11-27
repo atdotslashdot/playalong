@@ -29,17 +29,14 @@
       <label>Sets
         <select name="sets"><option selected>1</option><option>2</option><option>3</option></select>
       </label>
-      <label id="library-choice">Tunes from <select name="library"></select></label>
       <div><button type="submit">Make the list</button></div>
     </form>
 
-    <h2>Bring in old order numbers</h2>
-    <form id="import" class="panel">
-      <p>Makes a list from the order numbers used by the first version of this page.
-        <code>2_05</code> becomes Set 2, tune 5. Tunes numbered <code>9999…</code> or <code>ZZZZ</code> are left out.</p>
-      <label>From <select name="library"></select></label>
-      <div><button type="submit">Make a list from them</button></div>
-    </form>
+    <h2>On the site</h2>
+    <p class="note">Lists everyone sees: <code>lists.json</code> in the site's top folder. To change them,
+      download a new lists file and copy it there in place of the old one.</p>
+    <div id="site-lists"></div>
+    <p><button id="publish" type="button">Download lists file…</button></p>
 
     <h2>Backup</h2>
     <div class="panel">
@@ -53,5 +50,16 @@
     </div>
   </main>
 
+  <dialog id="publish-dialog">
+    <form method="dialog">
+      <h2>Lists file for the site</h2>
+      <p>Tick the lists to put on the site (the ones there now are ticked).</p>
+      <div id="publish-choices" class="stack"></div>
+      <div class="actions">
+        <button value="cancel">Cancel</button>
+        <button value="ok" class="primary">Download lists.json</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

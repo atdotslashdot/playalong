@@ -12,38 +12,53 @@ server code: your lists are kept in your browser. It started from
 ```
 index.html              forwards to the Play page
 pages/play/             play a list; edit it (add tunes, drag to reorder)
-pages/lists/            make, copy, rename, empty and delete lists; backup and restore
+pages/lists/            make, copy, rename, empty and delete lists; the site's lists; backup and restore
 pages/tunes/            change tunes' details, add tunes, download the tunes file
 site.js                 the site name and menu
 style.css               styles shared by every page
 settings.js             remembers a page's settings (and puts them in the address)
-shared/library.js       loads playlists.json and the tunes
+shared/library.js       loads libraries.json and each library's tunes
 shared/lists.js         your lists, saved in the browser, with undo
+shared/list-tools.js    copy, empty, delete, export, print and share a list; the site's lists
 shared/player.js        plays a tune: start point, loop, speed, count-in
 shared/storage.js       safe use of the browser's storage
 shared/files.js         downloading a file, and reading one you choose
 shared/backup.js        everything kept in the browser, as one file
-shared/share.js         one list as a file or a link, and reading it back
+shared/share.js         a list as a file or a link, and reading it back
 shared/time.js          times in seconds ↔ "1:02:03"
+shared/dom.js           small helpers for building pages
 tests/                  open in the browser to check the shared code
-playlists.example.json  example list of libraries (used if playlists.json is missing)
-example.json            an example library of tunes
+libraries.example.json  example list of libraries (used if libraries.json is missing)
+libraries/example/      an example library
 ```
 
 ## Adding your own music
 
-Your recordings and playlists are not part of this repository: `*.mp3` and
-`playlists.json` are in `.gitignore`. Put them on the web server next to the
-site's files:
+Your libraries, recordings and lists are not part of this repository (see
+`.gitignore`). On the web server, next to the site's files:
 
-1. Copy your audio files to a folder of your choice, for example `audio/`.
-2. Write a playlist file for each set of tunes, for example `standards.json`:
+```
+libraries.json              the libraries
+libraries/<name>/tunes.json a library's tunes (Tunes page → Download tunes file)
+libraries/<name>/mp3/       its recordings
+lists.json                  lists everyone sees (Lists page → Download lists file)
+```
+
+1. **`libraries.json`** names each library. `name` is its folder, and is part of
+   every tune's key, so don't change it; `title` is what's shown.
+
+   ```json
+   {"libraries": [{"name": "standards", "title": "Standards"}]}
+   ```
+
+2. **`libraries/standards/tunes.json`** lists its tunes, and the mp3s go in
+   `libraries/standards/mp3/`:
 
    ```json
    {
-     "playlist": [
-       {"title": "First tune", "file": "audio/first.mp3", "order": "01", "bpm": 120, "target_bpm": 100},
-       {"title": "Not recorded yet", "order": "99"}
+     "tunes": [
+       {"title": "First tune", "file": "first.mp3", "bpm": 120, "target_bpm": 100},
+       {"title": "Not recorded yet"}
      ]
    }
    ```
@@ -53,30 +68,17 @@ site's files:
    | `title`      | shown in the list |
    | `catalog`    | optional: the band's number for the chart, e.g. `V16`. Shown in brackets after the title; searching for it finds the tune |
    | `arranger`   | optional: who arranged it, to tell two arrangements of a tune apart. Shown after the title |
-   | `file`       | the recording, relative to the playlist file. If there's no file, the tune is greyed out and skipped. |
-   | `order`      | optional, old style: `2_05` = set 2, tune 5. Lists page → "Bring in old order numbers" turns these into a list. |
+   | `file`       | the recording: its name in the library's `mp3/` folder. If there's no file, the tune is greyed out and skipped. |
    | `bpm`        | the recording's tempo |
    | `bpm_estimated` | optional: `true` if `bpm` was worked out from the recording and not checked by ear (shown as ≈; tapping or typing a bpm on the Tunes page clears it) |
    | `target_bpm` | the performance tempo. The tune plays at `target_bpm / bpm` speed. |
    | `key`        | optional: the key, e.g. `Bb` (shown in the lists) |
    | `time`       | optional: the time signature, e.g. `3/4`; `4/4` if not given (shown when it isn't 4/4) |
    | `start`      | optional: the seconds into the recording where the music begins (e.g. `7` or `6.5`). Playing and Restart start here. |
-   | `id`         | optional: a fixed name for the tune. Lists refer to tunes by `id`, else `file`, else `title`, so give one if you'll rename files. |
+   | `id`         | optional: a fixed name for the tune. A tune's key is the library's name, `/`, then its `id`, else `file`, else `title`, so give one if you'll rename files. |
 
-3. List your playlists in `playlists.json` in the site's root folder:
-
-   ```json
-   {
-     "playlists": [
-       {"name": "standards", "title": "Standards", "file": "standards.json"}
-     ]
-   }
-   ```
-
-   `name` is how your lists refer to the library, so don't change it. Two optional settings:
-   - `"targetBpmField": "my_bpm"` reads the performance tempo from a field with another name.
-   - `"importOldOrder": true` lets "Bring in old order numbers" also use numbers that
-     an earlier version of this page saved in the browser under `uidValues`.
+3. **`lists.json`** (optional) holds the lists everyone sees. Make it on the
+   Lists page with **Download lists file…**.
 
 ## Using it
 
@@ -112,12 +114,15 @@ site's files:
   last gig's list to start the next one, or to cut it down to what needs
   practice, or Empty a list to start again. Every
   change is saved at once; **Undo** puts back the last change.
+- **The site's lists:** lists in `lists.json` appear for everyone, after your own lists
+  (read-only; on the Lists page, **Copy to my lists** makes one yours). **Download lists
+  file…** makes a new `lists.json` from the ones you tick.
 - **All tunes A–Z:** every library also appears in the Play page's list menu as
   "All tunes A–Z", made fresh from the library file each time, so tunes you add
   to the file show up by themselves. ⚙ → Hide tunes with no recording.
 - **Carrying on:** every list remembers the last tune you played; open it again
   and that tune is ready, so press ▶ to carry on down the list.
-- **Play page, Edit:** add tunes to each set (search, then "Add all" adds every tune shown), drag ≡ to reorder (also between
+- **Play page, Edit:** add tunes to each set (choose the library under From, or All libraries; search, then "Add all" adds every tune shown), drag ≡ to reorder (also between
   sets), or use ⋯ to move or remove a tune. Press Done when finished.
 - **Search this list:** type above the list to show only matching tunes (by title
   or description); tap one to play it, and the whole list comes back with it

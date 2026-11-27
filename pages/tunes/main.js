@@ -6,7 +6,7 @@
 // (shared/library.js keeps the changes until the server's file has them).
 
 import {rememberSettings} from '../../settings.js';
-import {loadConfig, loadLibrary, editTune, addTune, forgetEdits, libraryFileText, byTitle, tuneMatches} from '../../shared/library.js';
+import {loadLibraries, loadLibrary, editTune, addTune, forgetEdits, libraryFileText, libraryFolder, recordingURL, byTitle, tuneMatches} from '../../shared/library.js';
 import {download} from '../../shared/files.js';
 import {Player} from '../../shared/player.js';
 import {toSeconds, tenths} from '../../shared/time.js';
@@ -14,15 +14,13 @@ import {el} from '../../shared/dom.js';
 
 const $ = id => document.getElementById(id);
 
-const config = await loadConfig();
-const libraries = config.playlists || [];
+const libraries = await loadLibraries();
 const form = $('settings');
 for (const entry of libraries) form.elements.library.add(new Option(entry.title || entry.name, entry.name));
 $('library-choice').hidden = libraries.length < 2;
 
 let library = null;
 const message = text => { $('message').textContent = text; };
-const fileName = () => library.entry.file.split('/').pop();
 
 rememberSettings(form, {onChange: async () => {
   const entry = libraries.find(l => l.name === form.elements.library.value) || libraries[0];
@@ -76,7 +74,8 @@ function render() {
   const count = library.editCount;
   $('edits').hidden = !count;
   $('edits-count').textContent = `${count === 1 ? '1 tune' : `${count} tunes`} changed or added in this browser, not yet on the server.`;
-  $('file-name').textContent = library.entry.file;
+  $('file-name').textContent = libraryFolder(library.entry) + 'tunes.json';
+  $('mp3-folder').textContent = libraryFolder(library.entry) + 'mp3/';
 }
 
 $('search').addEventListener('input', render);
@@ -87,8 +86,8 @@ $('tunes').addEventListener('click', event => {
 $('add').addEventListener('click', () => openEditor(null));
 
 $('download').addEventListener('click', () => {
-  download(fileName(), libraryFileText(library));
-  message(`Downloaded ${fileName()}. Copy it to the server as ${library.entry.file}, then reload this page.`);
+  download('tunes.json', libraryFileText(library));
+  message(`Downloaded tunes.json. Copy it to the server as ${libraryFolder(library.entry)}tunes.json, then reload this page.`);
 });
 
 $('forget').addEventListener('click', async () => {
@@ -120,7 +119,7 @@ function openEditor(tune) {
   f.estimated.checked = !!track.bpm_estimated;
   taps = [];
   $('tap').textContent = 'Tap';
-  f.target.value = track[library.targetField] ?? '';
+  f.target.value = track.target_bpm ?? '';
   f.target.placeholder = 'same as recording';
   f.start.value = track.start ? tenths(Number(track.start)) : '';
   $('editor-error').textContent = '';
@@ -135,7 +134,7 @@ function loadListen() {
   $('listen').hidden = !file;
   if (!file) return;
   const start = startValue();
-  player.load({src: new URL(file, library.url).href, start: Number.isNaN(start) ? 0 : start ?? 0});
+  player.load({src: recordingURL(library, file), start: Number.isNaN(start) ? 0 : start ?? 0});
 }
 
 function startValue() {
@@ -208,15 +207,15 @@ tuneForm.addEventListener('submit', async event => {
     time: time && time !== '4/4' ? time : (editing?.track.time === '4/4' ? '4/4' : null),
     bpm: numberOrNull(f.bpm.value),
     bpm_estimated: f.estimated.checked && f.bpm.value.trim() ? true : null,
-    [library.targetField]: numberOrNull(f.target.value),
+    target_bpm: numberOrNull(f.target.value),
     start: start ? Math.round(start * 10) / 10 : null,
   };
   if (!fields.title) return void ($('editor-error').textContent = 'A tune needs a title.');
 
   // Check the recording is there, so a typo is caught now.
   if (fields.file && fields.file !== editing?.track.file) {
-    const found = await fetch(new URL(fields.file, library.url), {method: 'HEAD'}).then(r => r.ok, () => false);
-    if (!found && !confirm(`There's no ${fields.file} on the server yet. Save anyway?`)) return;
+    const found = await fetch(recordingURL(library, fields.file), {method: 'HEAD'}).then(r => r.ok, () => false);
+    if (!found && !confirm(`There's no ${libraryFolder(library.entry)}mp3/${fields.file} on the server yet. Save anyway?`)) return;
   }
 
   library = editing ? await editTune(library, editing, fields) : await addTune(library, fields);
