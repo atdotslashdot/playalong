@@ -159,7 +159,7 @@ $('mark-start').addEventListener('click', () => {
   tuneForm.elements.start.value = tenths(player.time);
 });
 player.addEventListener('time', () => {
-  $('listen-time').textContent = tenths(player.time);
+  $('listen-time').textContent = player.loading ? 'Loading…' : tenths(player.time);
   $('listen-play').textContent = player.playing ? '⏸' : '▶';
   $('listen-play').setAttribute('aria-label', player.playing ? 'Pause' : 'Play');
 });

@@ -10,6 +10,10 @@
 // Events (player.addEventListener): 'time' (about 30 times a second while
 // playing, and after any change), 'count' (detail: seconds left in the
 // count-in, 0 when it ends), 'ended' (the item finished, not looping).
+//
+// Variable bitrate mp3s: browsers jump to a time in them only roughly (often a
+// second or two out), so these are downloaded and turned into a WAV first,
+// where every jump is exact. Other recordings play straight from the server.
 
 export class Player extends EventTarget {
   constructor(audio) {
@@ -36,8 +40,8 @@ export class Player extends EventTarget {
   emit(name, detail) { this.dispatchEvent(new CustomEvent(name, {detail})); }
 
   get duration() { return this.audio.duration || 0; }
-  get time() { return this.audio.currentTime || 0; }
-  get playing() { return !this.audio.paused; }
+  get time() { return this.audio.readyState < 1 ? (this.seekOnLoad ?? 0) : (this.audio.currentTime || 0); }
+  get playing() { return !this.audio.paused || (this.loading && this.wantPlay); }
   get counting() { return this.timer !== null; }
 
   // Where Restart goes back to: the loop start when looping, else where the music begins.
@@ -49,17 +53,39 @@ export class Player extends EventTarget {
     this.loop = item.loop ? {...item.loop} : {on: false, start: item.start || 0, end: 0};
     this.seekOnLoad = item.start || null;
     this.setRate(item.rate || 1);
-    this.audio.src = item.src;
+    this.wantPlay = false;
+    const token = this.loadToken = (this.loadToken || 0) + 1;
+    this.loading = true;
+    this.audio.removeAttribute('src');   // stop the last one while this one loads
+    this.audio.load();
     this.emit('time');
+    this.ready = exactSource(item.src).catch(() => item.src).then(src => {
+      if (token !== this.loadToken) return;   // another item was loaded since
+      this.loading = false;
+      this.audio.src = src;
+      if (this.wantPlay) this.audio.play().catch(() => {});
+      this.emit('time');
+    });
   }
 
   play() {
     this.stopCount();
+    return this.start();
+  }
+
+  // Play now, or as soon as the recording has loaded.
+  start() {
+    if (this.loading) {
+      this.wantPlay = true;
+      this.emit('time');
+      return Promise.resolve();
+    }
     return this.audio.play().catch(() => { /* the browser wants a tap first */ });
   }
 
   pause() {
     this.stopCount();
+    this.wantPlay = false;
     this.audio.pause();
   }
 
@@ -105,7 +131,7 @@ export class Player extends EventTarget {
     this.timer = setInterval(() => {
       if (left > 0) return tick();
       this.stopCount();
-      this.audio.play().catch(() => {});
+      this.start();
     }, 1000);
   }
 
@@ -145,4 +171,67 @@ function beep(last) {
     tone.start(now);
     tone.stop(now + 0.1);
   } catch { /* no Web Audio */ }
+}
+
+// ---- Exact jumps in variable bitrate mp3s ----
+
+// The source to play for a recording: a WAV made from it (a blob: address) if
+// it's a variable bitrate mp3, else its own address. The last two are kept.
+const sources = new Map();   // address → Promise of the source
+
+function exactSource(url) {
+  let source = sources.get(url);
+  sources.delete(url);
+  source ||= makeSource(url);
+  sources.set(url, source);   // now the most recent
+  while (sources.size > 2) {
+    const [oldest, old] = sources.entries().next().value;
+    sources.delete(oldest);
+    old.then(src => { if (src.startsWith('blob:')) URL.revokeObjectURL(src); }, () => {});
+  }
+  return source;
+}
+
+async function makeSource(url) {
+  const response = await fetch(url);
+  if (!response.ok) return url;
+  const bytes = await response.arrayBuffer();
+  if (!isVariableBitrate(new Uint8Array(bytes))) return url;
+  context ||= new AudioContext();
+  const audio = await context.decodeAudioData(bytes);
+  return URL.createObjectURL(wav(audio));
+}
+
+// An mp3 with a "Xing" or "VBRI" header in its first frame (after any ID3 tag).
+function isVariableBitrate(bytes) {
+  let at = 0;
+  if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {   // "ID3"
+    at = 10 + ((bytes[6] << 21) | (bytes[7] << 14) | (bytes[8] << 7) | bytes[9]) + (bytes[5] & 0x10 ? 10 : 0);
+  }
+  const head = new TextDecoder('latin1').decode(bytes.subarray(at, at + 4200));
+  return /Xing|VBRI/.test(head);
+}
+
+// 16-bit WAV of decoded audio (at most two channels).
+function wav(audio) {
+  const channels = Math.min(audio.numberOfChannels, 2);
+  const frames = audio.length;
+  const data = channels * frames * 2;
+  const buffer = new ArrayBuffer(44 + data);
+  const view = new DataView(buffer);
+  const text = (at, string) => { for (let i = 0; i < string.length; i++) view.setUint8(at + i, string.charCodeAt(i)); };
+  text(0, 'RIFF'); view.setUint32(4, 36 + data, true); text(8, 'WAVE');
+  text(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, channels, true);
+  view.setUint32(24, audio.sampleRate, true); view.setUint32(28, audio.sampleRate * channels * 2, true);
+  view.setUint16(32, channels * 2, true); view.setUint16(34, 16, true);
+  text(36, 'data'); view.setUint32(40, data, true);
+  const samples = new Int16Array(buffer, 44);
+  for (let c = 0; c < channels; c++) {
+    const input = audio.getChannelData(c);
+    for (let i = 0, j = c; i < frames; i++, j += channels) {
+      const v = Math.max(-1, Math.min(1, input[i]));
+      samples[j] = v < 0 ? v * 0x8000 : v * 0x7fff;
+    }
+  }
+  return new Blob([buffer], {type: 'audio/wav'});
 }

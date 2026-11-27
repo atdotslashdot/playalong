@@ -647,7 +647,7 @@ function showTime() {
   for (const [mark, name, value] of [[$('mark-start'), 'A', start], [$('mark-end'), 'B', end]]) {
     mark.querySelector('.mark-label').textContent = mark.classList.contains('dragging') ? `${name} ${precise(value)}` : name;
   }
-  if (!player.counting) $('now-time').textContent = `${clock(player.time)} / ${clock(duration)}`;
+  if (!player.counting) $('now-time').textContent = player.loading ? 'Loading…' : `${clock(player.time)} / ${clock(duration)}`;
   const playing = player.playing || player.counting;
   $('play').textContent = playing ? '⏸' : '▶';
   $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
