@@ -224,6 +224,7 @@ function addList({list, unmatched}, entry) {
   for (let n = 2; names.has(name); n++) name = `${list.name} (${n})`;
   const created = createList({name, kind: list.kind, library: entry.name, sets: 0});
   created.sets = list.sets;
+  if (list.created) created.created = list.created;   // when it was first made, if the file says
   saveList(created, `import ${name}`);
   render();
   const count = list.sets.reduce((total, set) => total + set.items.length, 0);

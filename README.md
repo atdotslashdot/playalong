@@ -95,7 +95,17 @@ site's files:
   list you can choose a longer link that also holds its loops, speeds and
   descriptions. An imported list is always added as a new list (a
   name already in use gets "(2)"), so nothing is overwritten; tunes are matched
-  by their key, then by title.
+  by their key, then by title. A list file keeps when the list was made, so
+  you can also write files for old lists by hand, e.g.
+
+  ```json
+  {"playalongList": 1, "list": {"name": "Summer gig", "kind": "gig", "library": "main",
+    "created": "2024-05-12",
+    "sets": [{"name": "Set 1", "items": [{"title": "My Tune"}, {"title": "Another Tune"}]}]}}
+  ```
+
+  (`created` can be a date or an ISO date and time; tunes can be given by
+  `title` alone.)
 - **Backup (Lists page):** download everything kept in this browser as one file,
   and restore it later or on another device.
 

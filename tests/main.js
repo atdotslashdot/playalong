@@ -90,7 +90,11 @@ import('../shared/share.js').then(async ({listData, readList, encodeLink, decode
   const read = readList(JSON.parse(JSON.stringify(data)), tunes);
   check('list file: round trip, renamed tune found by title', read.list.sets[0].items, [{tune: 'a.mp3'}, {tune: 'b.mp3', from: 5}]);
   check('list file: nothing unmatched', read.unmatched, 0);
-  check('list file: no id or date', 'id' in read.list || 'updated' in read.list, false);
+  check('list file: no id or last change', 'id' in read.list || 'updated' in read.list, false);
+  check('list file: keeps when it was made', read.list.created, 1);
+  check('list file: a plain date is read', readList({playalongList: 1, list: {created: '2024-05-12', sets: []}}).list.created, Date.parse('2024-05-12'));
+  check('list file: tunes given by title only', readList({playalongList: 1, list: {sets: [{items: [{title: 'bravo'}]}]}}, tunes).list.sets[0].items, [{tune: 'b.mp3'}]);
+  check('list file: a bad date is ignored', 'created' in readList({playalongList: 1, list: {created: 'soon', sets: []}}).list, false);
   check('list link round trip', await decodeLink(await encodeLink(data)), data);
 
   // Short links: sets and tunes only, found by place in the file and a title check.
