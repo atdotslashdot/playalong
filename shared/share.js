@@ -1,23 +1,25 @@
 // shared/share.js — a list as a file or a link, to move it to another
 // device or give it to someone; and reading such a file or link back.
 //
-// File: {"playalongList": 1, "list": {name, kind, library, created, sets}}, where each
+// File: {"playalongList": 1, "list": {name, kind, library, date, sets}}, where each
 // item also carries the tune's title, so the file can be read by people and
 // still finds tunes whose key has changed.
 // Link: the same, compressed, after "#list=" on the Lists page's address.
 
+import {listDate, readDate} from './lists.js';
+
 const FORMAT = 1;
 
-// What goes in the file: no id, which belongs to one browser. `created` is when
-// the list was made, as a date ("2024-05-12") or date and time (ISO 8601).
+// What goes in the file: no id, which belongs to one browser. `date` is the
+// list's day, e.g. "2024-05-12" (for a gig, the gig's date).
 export function listData(list, titleOf = () => undefined) {
   const {name, kind, library, sets} = list;
-  const made = list.created || list.updated;
+  const date = listDate(list);
   return {
     playalongList: FORMAT,
     list: {
       name, kind, library,
-      ...(made ? {created: new Date(made).toISOString()} : {}),
+      ...(date ? {date} : {}),
       sets: sets.map(set => ({name: set.name, items: set.items.map(item => ({...item, title: titleOf(item.tune)}))})),
     },
   };
@@ -43,9 +45,9 @@ export function readList(data, tunes = []) {
       return item;
     }),
   }));
-  const created = Date.parse(list.created);
+  const date = readDate(list.date);
   return {list: {name: String(list.name || 'Imported list'), kind: list.kind === 'practice' ? 'practice' : 'gig', library: list.library,
-    ...(Number.isNaN(created) ? {} : {created}), sets}, unmatched};
+    ...(date ? {date} : {}), sets}, unmatched};
 }
 
 // ---- Links ----

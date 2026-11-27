@@ -1,8 +1,9 @@
 // shared/lists.js — your gig set lists and practice lists, kept in this browser.
 //
 // A list is
-//   {id, name, kind: 'gig' | 'practice', library, sets: [{name, items: [item]}], created, updated}
-// (created and updated are times in ms; lists made before `created` existed use updated)
+//   {id, name, kind: 'gig' | 'practice', library, sets: [{name, items: [item]}], date, updated}
+// date: the list's day as "2026-11-27" (for a gig, the gig's date; you can change it);
+// updated: when it last changed, in ms.
 // where `library` is a playlist name from playlists.json and an item is
 //   {tune}   (a tune key from that library; more fields come with practice items)
 //
@@ -17,11 +18,21 @@ const UNDO_LIMIT = 30;
 
 const readAll = () => load(LISTS, {});
 
-// Newest first, by when they were made.
-export const createdAt = list => list.created || list.updated || 0;
+// A day as "2026-11-27", in local time.
+export function dayOf(ms = Date.now()) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
+// A list's date; lists from before dates existed use when they were made or last changed.
+export const listDate = list => list.date || ((list.created || list.updated) ? dayOf(list.created || list.updated) : '');
+
+// "2026-11-27", or a date and time starting with one, else null.
+export const readDate = text => (/^\d{4}-\d{2}-\d{2}/.test(text ?? '') && !Number.isNaN(Date.parse(text.slice(0, 10))) ? text.slice(0, 10) : null);
+
+// Newest date first; on the same day, the last changed first.
 export function allLists() {
-  return Object.values(readAll()).sort((a, b) => createdAt(b) - createdAt(a));
+  return Object.values(readAll()).sort((a, b) => listDate(b).localeCompare(listDate(a)) || (b.updated || 0) - (a.updated || 0));
 }
 
 export const getList = id => readAll()[id] || null;
@@ -69,9 +80,9 @@ export function newId() {
   return globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
-export function createList({name, kind = 'gig', library, sets = 1}) {
+export function createList({name, kind = 'gig', library, sets = 1, date}) {
   const list = {
-    id: newId(), name, kind, library, created: Date.now(),
+    id: newId(), name, kind, library, date: readDate(date) || dayOf(),
     sets: Array.from({length: sets}, (_, i) => ({name: kind === 'gig' ? `Set ${i + 1}` : (sets > 1 ? `Part ${i + 1}` : 'Practice'), items: []})),
   };
   saveList(list, `create ${name}`);
@@ -82,7 +93,8 @@ export function duplicateList(id, name) {
   const list = structuredClone(getList(id));
   list.id = newId();
   list.name = name;
-  list.created = Date.now();
+  list.date = dayOf();
+  delete list.created;
   saveList(list, `copy ${name}`);
   return list;
 }

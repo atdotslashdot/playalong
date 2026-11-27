@@ -6,7 +6,7 @@ import {downloadBackup, restoreBackup} from '../../shared/backup.js';
 import {chooseFile, download} from '../../shared/files.js';
 import {listFileText, listText, listData, readList, encodeLink, decodeLink, shortLink, readShortLink, shortLinkLibrary} from '../../shared/share.js';
 import {allLists, getList, saveList, deleteList, createList, duplicateList, undo, lastChange,
-  setsFromOrder, oldOrder, createdAt} from '../../shared/lists.js';
+  setsFromOrder, oldOrder, listDate, dayOf} from '../../shared/lists.js';
 
 const $ = id => document.getElementById(id);
 const config = await loadConfig();
@@ -29,7 +29,8 @@ function button(text, run) {
 
 const message = text => { $('message').textContent = text; };
 const playLink = list => `../play/?list=${encodeURIComponent(list.id)}`;
-const today = () => new Date().toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
+const niceDate = day => new Date(`${day}T12:00`).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
+const today = () => niceDate(form.elements.date.value || dayOf());
 
 for (const select of document.querySelectorAll('select[name=library]')) {
   for (const entry of libraries) select.add(new Option(entry.title || entry.name, entry.name));
@@ -83,18 +84,29 @@ function renderList(list) {
       render();
     }),
   );
-  const made = createdAt(list) && new Date(createdAt(list)).toLocaleString(undefined, {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'});
-  card.append(title, el('p', 'details', details + (made ? ` · made ${made}` : '')), actions);
+  // The date: for a gig, the gig's; changing it re-sorts the lists.
+  const date = el('input');
+  Object.assign(date, {type: 'date', value: listDate(list), title: 'The list’s date (for a gig, the gig’s date)'});
+  date.setAttribute('aria-label', `Date of ${list.name}`);
+  date.addEventListener('change', () => {
+    if (!date.value) return void (date.value = listDate(list));
+    saveList({...getList(list.id), date: date.value}, `date ${list.name}`);
+    render();
+  });
+  const line = el('p', 'details', details);
+  line.prepend(date);
+  card.append(title, line, actions);
   return card;
 }
 
 // Gig lists usually have 2 or 3 sets; practice lists usually one.
 const form = $('new');
+form.elements.date.value = dayOf();
 form.elements.name.placeholder = `Gig ${today()}`;
 form.addEventListener('change', event => {
-  if (event.target.name !== 'kind') return;
+  if (event.target.name !== 'kind' && event.target.name !== 'date') return;
   const gig = form.elements.kind.value === 'gig';
-  form.elements.sets.value = gig ? '2' : '1';
+  if (event.target.name === 'kind') form.elements.sets.value = gig ? '2' : '1';
   form.elements.name.placeholder = gig ? `Gig ${today()}` : 'Practice';
 });
 form.elements.name.required = false;
@@ -106,6 +118,7 @@ form.addEventListener('submit', event => {
     kind: form.elements.kind.value,
     sets: Number(form.elements.sets.value),
     library: form.elements.library.value || libraries[0]?.name,
+    date: form.elements.date.value,
   });
   location.href = playLink(list) + '&edit=1';
 });
@@ -222,9 +235,8 @@ function addList({list, unmatched}, entry) {
   const names = new Set(allLists().map(l => l.name));
   let name = list.name;
   for (let n = 2; names.has(name); n++) name = `${list.name} (${n})`;
-  const created = createList({name, kind: list.kind, library: entry.name, sets: 0});
+  const created = createList({name, kind: list.kind, library: entry.name, sets: 0, date: list.date});
   created.sets = list.sets;
-  if (list.created) created.created = list.created;   // when it was first made, if the file says
   saveList(created, `import ${name}`);
   render();
   const count = list.sets.reduce((total, set) => total + set.items.length, 0);

@@ -3,7 +3,7 @@
 
 import {toSeconds, toTime, clock, tenths} from '../shared/time.js';
 import {tuneKeys, performanceRate, applyEdits, tuneMatches} from '../shared/library.js';
-import {parseOrder, setsFromOrder, createdAt} from '../shared/lists.js';
+import {parseOrder, setsFromOrder, listDate, readDate} from '../shared/lists.js';
 
 const results = [];
 function check(name, actual, expected) {
@@ -29,7 +29,8 @@ check('search: title words, catalog number in any case', [tm('blues'), tm('v16')
 check('performanceRate', performanceRate({bpm: 200, target: 180}), 0.9);
 check('performanceRate without bpm', performanceRate({bpm: null, target: null}), 1);
 
-check('list made time, older lists use their last change', [createdAt({created: 3, updated: 9}), createdAt({updated: 9})], [3, 9]);
+check('list date, else from when it was made or changed', [listDate({date: '2024-05-12', updated: 9}), listDate({updated: Date.parse('2025-03-04T12:00')}), listDate({})], ['2024-05-12', '2025-03-04', '']);
+check('readDate', [readDate('2024-05-12'), readDate('2024-05-12T20:00:00Z'), readDate('soon'), readDate(undefined)], ['2024-05-12', '2024-05-12', null, null]);
 check('parseOrder set_position', parseOrder('2_05'), {set: 2, position: 5});
 check('parseOrder set.position', parseOrder('1.10'), {set: 1, position: 10});
 check('parseOrder plain number', parseOrder('03'), {set: 0, position: 3});
@@ -85,16 +86,15 @@ show();
 // Lists as files and links.
 import('../shared/share.js').then(async ({listData, readList, encodeLink, decodeLink, shortLink, readShortLink, shortLinkLibrary, listText}) => {
   const tunes = [{key: 'a.mp3', title: 'Alpha'}, {key: 'b.mp3', title: 'Bravo'}];
-  const list = {id: 'x', name: 'Gig', kind: 'gig', library: 'main', updated: 1, sets: [{name: 'Set 1', items: [{tune: 'a.mp3'}, {tune: 'old-b', from: 5}]}]};
+  const list = {id: 'x', name: 'Gig', kind: 'gig', library: 'main', date: '2024-05-12', updated: 1, sets: [{name: 'Set 1', items: [{tune: 'a.mp3'}, {tune: 'old-b', from: 5}]}]};
   const data = listData(list, key => ({'a.mp3': 'Alpha', 'old-b': 'Bravo'})[key]);
   const read = readList(JSON.parse(JSON.stringify(data)), tunes);
   check('list file: round trip, renamed tune found by title', read.list.sets[0].items, [{tune: 'a.mp3'}, {tune: 'b.mp3', from: 5}]);
   check('list file: nothing unmatched', read.unmatched, 0);
   check('list file: no id or last change', 'id' in read.list || 'updated' in read.list, false);
-  check('list file: keeps when it was made', read.list.created, 1);
-  check('list file: a plain date is read', readList({playalongList: 1, list: {created: '2024-05-12', sets: []}}).list.created, Date.parse('2024-05-12'));
+  check('list file: keeps the date', read.list.date, '2024-05-12');
   check('list file: tunes given by title only', readList({playalongList: 1, list: {sets: [{items: [{title: 'bravo'}]}]}}, tunes).list.sets[0].items, [{tune: 'b.mp3'}]);
-  check('list file: a bad date is ignored', 'created' in readList({playalongList: 1, list: {created: 'soon', sets: []}}).list, false);
+  check('list file: a bad date is ignored', 'date' in readList({playalongList: 1, list: {date: 'soon', sets: []}}).list, false);
   check('list link round trip', await decodeLink(await encodeLink(data)), data);
 
   // Short links: sets and tunes only, found by place in the file and a title check.

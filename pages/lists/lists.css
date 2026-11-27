@@ -22,3 +22,4 @@ dialog h2 { margin: 0 0 .5rem; }
 dialog form { display: block; margin: 0; }
 .stack { display: flex; flex-direction: column; gap: .5rem; }
 .primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.card .details input[type=date] { margin-right: .5rem; min-height: 2.25rem; }
