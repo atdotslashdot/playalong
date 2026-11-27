@@ -1,7 +1,7 @@
 // shared/share.js — a list as a file or a link, to move it to another
 // device or give it to someone; and reading such a file or link back.
 //
-// File: {"playalongList": 1, "list": {name, kind, library, date, sets}}, where each
+// File: {"playalongList": 1, "list": {name, library, date, sets}}, where each
 // item also carries the tune's title, so the file can be read by people and
 // still finds tunes whose key has changed.
 // Link: the same, compressed, after "#list=" on the Lists page's address.
@@ -13,12 +13,12 @@ const FORMAT = 1;
 // What goes in the file: no id, which belongs to one browser. `date` is the
 // list's day, e.g. "2024-05-12" (for a gig, the gig's date).
 export function listData(list, titleOf = () => undefined) {
-  const {name, kind, library, sets} = list;
+  const {name, library, sets} = list;
   const date = listDate(list);
   return {
     playalongList: FORMAT,
     list: {
-      name, kind, library,
+      name, library,
       ...(date ? {date} : {}),
       sets: sets.map(set => ({name: set.name, items: set.items.map(item => ({...item, title: titleOf(item.tune)}))})),
     },
@@ -46,7 +46,7 @@ export function readList(data, tunes = []) {
     }),
   }));
   const date = readDate(list.date);
-  return {list: {name: String(list.name || 'Imported list'), kind: list.kind === 'practice' ? 'practice' : 'gig', library: list.library,
+  return {list: {name: String(list.name || 'Imported list'), library: list.library,
     ...(date ? {date} : {}), sets}, unmatched};
 }
 
@@ -78,7 +78,7 @@ export async function decodeLink(text) {
 // its title, so the tune's details (tempo, start...) come from the server and a
 // reordered file still finds the right tunes. Loops, speeds and descriptions
 // are left out. Text after "c":
-//   1~g~library~List_name~Set_1!c3k.1az.9b0~Set_2!...
+//   2~library~List_name~Set_1!c3k.1az.9b0~Set_2!...
 // (fields split by "~", a set's name and tunes by "!", tunes by "."; spaces
 // as "_"; each tune is its index in base 36 then the two check letters).
 
@@ -100,20 +100,19 @@ export function shortLink(list, tunes) {
     if (!tune) { left += 1; return null; }
     return tune.index.toString(36) + titleCheck(tune.title);
   }).filter(Boolean).join('.'));
-  const fields = ['1', list.kind === 'practice' ? 'p' : 'g', tidy(list.library || ''), tidy(list.name), ...sets];
+  const fields = ['2', tidy(list.library || ''), tidy(list.name), ...sets];
   return {code: 'c' + fields.map(encodeURIComponent).join('~'), left};
 }
 
 // Read a short link (without its "c") into a list, matching its tunes in `tunes`.
 export function readShortLink(text, tunes) {
   // Decoded as a whole first: some apps re-encode characters like "~" in links.
-  const [version, kind, library, name, ...sets] = decodeURIComponent(text).split('~');
-  if (version !== '1') throw new Error('This link isn’t a playalong list.');
+  const [version, library, name, ...sets] = decodeURIComponent(text).split('~');
+  if (version !== '2') throw new Error('This link isn’t a playalong list.');
   const byIndex = new Map(tunes.map(tune => [tune.index, tune]));
   let unmatched = 0;
   const list = {
     name: untidy(name) || 'Shared list',
-    kind: kind === 'p' ? 'practice' : 'gig',
     library: untidy(library),
     sets: sets.map(field => {
       const [setName, refs = ''] = field.split('!');
@@ -131,11 +130,11 @@ export function readShortLink(text, tunes) {
 }
 
 // The library a short link is for (before its tunes are loaded).
-export const shortLinkLibrary = text => untidy(decodeURIComponent(text).split('~')[2] || '');
+export const shortLinkLibrary = text => untidy(decodeURIComponent(text).split('~')[1] || '');
 
 // ---- Plain text, for printing ----
 // The list's name, then each set with its tunes numbered; the key (and a time
-// signature other than 4/4) after each tune, its catalog number (in brackets) and arranger after it, and a practice item's
+// signature other than 4/4) after each tune, its catalog number (in brackets) and arranger after it, and an item's
 // description. tuneOf(key) gives the tune, or undefined if it isn't known.
 export function listText(list, tuneOf = () => undefined) {
   const lines = [list.name, '='.repeat(list.name.length)];

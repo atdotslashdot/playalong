@@ -1,7 +1,7 @@
 # playalong
 
-A web page for practising and gigging along to recordings. Make gig set lists
-(split into sets, in the order you'll play them) and practice lists, then play
+A web page for practising and gigging along to recordings. Make lists of tunes
+(split into sets if you like: a gig's set list, or the bits to practise) and play
 through them. Each tune plays at its performance tempo, and you can loop a
 section and slow it down. It works on a phone.
 
@@ -54,7 +54,7 @@ site's files:
    | `catalog`    | optional: the band's number for the chart, e.g. `V16`. Shown in brackets after the title; searching for it finds the tune |
    | `arranger`   | optional: who arranged it, to tell two arrangements of a tune apart. Shown after the title |
    | `file`       | the recording, relative to the playlist file. If there's no file, the tune is greyed out and skipped. |
-   | `order`      | optional, old style: `2_05` = set 2, tune 5. Lists page → "Bring in old order numbers" turns these into a gig list. |
+   | `order`      | optional, old style: `2_05` = set 2, tune 5. Lists page → "Bring in old order numbers" turns these into a list. |
    | `bpm`        | the recording's tempo |
    | `bpm_estimated` | optional: `true` if `bpm` was worked out from the recording and not checked by ear (shown as ≈; tapping or typing a bpm on the Tunes page clears it) |
    | `target_bpm` | the performance tempo. The tune plays at `target_bpm / bpm` speed. |
@@ -91,16 +91,15 @@ site's files:
   link** gives a link (on a phone, the share menu) that opens the Lists page and
   offers to add the list. The link is short: it holds just the sets and which
   tunes are in them (by their place in the tunes file, with a check on the
-  title), and everything else comes from the server's tunes file. For a practice
-  list you can choose a longer link that also holds its loops, speeds and
-  descriptions. An imported list is always added as a new list (a
+  title), and everything else comes from the server's tunes file. A list whose
+  tunes have parts, speeds or descriptions gets a longer link that holds them. An imported list is always added as a new list (a
   name already in use gets "(2)"), so nothing is overwritten; tunes are matched
   by their key, then by title. Every list has a date (today when it's made; change it
   on its card to the gig's date), lists are shown newest date first, and a list
   file keeps the date, so you can also write files for old lists by hand, e.g.
 
   ```json
-  {"playalongList": 1, "list": {"name": "Summer gig", "kind": "gig", "library": "main",
+  {"playalongList": 1, "list": {"name": "Summer gig", "library": "main",
     "date": "2024-05-12",
     "sets": [{"name": "Set 1", "items": [{"title": "My Tune"}, {"title": "Another Tune"}]}]}}
   ```
@@ -109,12 +108,13 @@ site's files:
 - **Backup (Lists page):** download everything kept in this browser as one file,
   and restore it later or on another device.
 
-- **Lists page:** make a gig set list (choose 1–3 sets) or a practice list. Copy
-  last gig's list to start the next one, or Empty a list to start again. Every
+- **Lists page:** make a list (1–3 sets; the name tells you what it's for). Copy
+  last gig's list to start the next one, or to cut it down to what needs
+  practice, or Empty a list to start again. Every
   change is saved at once; **Undo** puts back the last change.
 - **All tunes A–Z:** every library also appears in the Play page's list menu as
   "All tunes A–Z", made fresh from the library file each time, so tunes you add
-  to the file show up by themselves. Options → Hide tunes with no recording.
+  to the file show up by themselves. ⚙ → Hide tunes with no recording.
 - **Carrying on:** every list remembers the last tune you played; open it again
   and that tune is ready, so press ▶ to carry on down the list.
 - **Play page, Edit:** add tunes to each set (search, then "Add all" adds every tune shown), drag ≡ to reorder (also between
@@ -123,31 +123,31 @@ site's files:
   or description); tap one to play it, and the whole list comes back with it
   highlighted.
 - **Playing:** tap a tune. When it ends the next one starts (or waits, with
-  Options → Stop after each tune). ⏮ goes back to the start of the tune, then to
+  ⚙ → Stop after each tune). ⏮ goes back to the start of the tune, then to
   the one before.
 - **↺ Restart** goes back to the start of the music (or the loop start) and plays
   after a count-in of 1 or 2 bars in the tune's time signature at the speed
-  it plays (Options: its length, a click, and counting in each time the loop
+  it plays (⚙: its length, a click, and counting in each time the loop
   goes round).
 - **Loop:** A and B set the loop at the current position, Loop turns it on and off,
-  and the markers on the bar can be dragged. A and B are remembered for each
-  tune (in this browser), even with the loop off. Under the bar, A and B's
+  and the markers on the bar can be dragged. A and B are kept with the list's item (in All
+  tunes A–Z, with the tune), even with the loop off. Under the bar, A and B's
   times can be typed or moved a tenth of a second with ◀ ▶ (hold one down to
   keep moving). **Zoom in** makes
   the bar show just the loop (its start and end times are shown under it), so
   the markers can be dragged exactly.
 - **Practising part of a tune:** while a tune plays (from any list), set a loop
   with A and B if you want one, choose a speed, and press **+ Practice**. Pick a
-  practice list (or make a new one), and give it a description (your own words,
+  list (or make a new one), and give it a description (your own words,
   shown under the title in the list). Add the same tune as often as you
   like: each item keeps its own part, speed and description. Parts are times
   (`1:05` or `1:05.3`); untick Loop to just start from From.
-- **In a practice list:** what you set while an item plays is the item: moving A
+- **In a list:** what you set while an item plays is the item: moving A
   or B, turning the loop on or off, or changing the speed is saved to it straight
   away (a note under the player says so; **Undo** takes it back). Tap ⋯ to type
   its times, change its description, or clone it.
 - **Speed:** − and + change it in steps of 5% of performance tempo; tap the
-  percentage to go back to 100%.
+  tempo to go back to 100%.
 
 ## Browser caching
 

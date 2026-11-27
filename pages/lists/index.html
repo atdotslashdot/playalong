@@ -26,13 +26,8 @@
     <form id="new" class="panel">
       <label>Name <input name="name" required maxlength="80"></label>
       <label>Date <input name="date" type="date"></label>
-      <fieldset>
-        <legend>Kind</legend>
-        <label class="inline"><input type="radio" name="kind" value="gig" checked> Gig set list</label>
-        <label class="inline"><input type="radio" name="kind" value="practice"> Practice list</label>
-      </fieldset>
       <label>Sets
-        <select name="sets"><option>1</option><option selected>2</option><option>3</option></select>
+        <select name="sets"><option selected>1</option><option>2</option><option>3</option></select>
       </label>
       <label id="library-choice">Tunes from <select name="library"></select></label>
       <div><button type="submit">Make the list</button></div>
@@ -40,10 +35,10 @@
 
     <h2>Bring in old order numbers</h2>
     <form id="import" class="panel">
-      <p>Makes a gig list from the order numbers used by the first version of this page.
+      <p>Makes a list from the order numbers used by the first version of this page.
         <code>2_05</code> becomes Set 2, tune 5. Tunes numbered <code>9999…</code> or <code>ZZZZ</code> are left out.</p>
       <label>From <select name="library"></select></label>
-      <div><button type="submit">Make a gig list from them</button></div>
+      <div><button type="submit">Make a list from them</button></div>
     </form>
 
     <h2>Backup</h2>

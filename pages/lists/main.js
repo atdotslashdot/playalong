@@ -1,5 +1,5 @@
-// The Lists page: make, copy, rename and delete your gig set lists and
-// practice lists (kept in this browser by shared/lists.js).
+// The Lists page: make, copy, rename and delete your lists (kept in this
+// browser by shared/lists.js).
 
 import {loadConfig, loadLibrary} from '../../shared/library.js';
 import {downloadBackup, restoreBackup} from '../../shared/backup.js';
@@ -51,7 +51,7 @@ function renderList(list) {
   title.href = playLink(list);
   const tunes = list.sets.reduce((total, set) => total + set.items.length, 0);
   const sets = list.sets.length === 1 ? '' : ` in ${list.sets.length} sets`;
-  const details = `${list.kind === 'gig' ? 'Gig' : 'Practice'} · ${tunes === 1 ? '1 tune' : `${tunes} tunes`}${sets}`
+  const details = `${tunes === 1 ? '1 tune' : `${tunes} tunes`}${sets}`
     + (libraries.length > 1 ? ` · ${libraryTitle(list.library)}` : '');
   const actions = el('div', 'actions');
   actions.append(
@@ -84,15 +84,12 @@ function renderList(list) {
   return card;
 }
 
-// Gig lists usually have 2 or 3 sets; practice lists usually one.
+// Left empty, the name is the list's date.
 const form = $('new');
 form.elements.date.value = dayOf();
-form.elements.name.placeholder = `Gig ${today()}`;
+form.elements.name.placeholder = today();
 form.addEventListener('change', event => {
-  if (event.target.name !== 'kind' && event.target.name !== 'date') return;
-  const gig = form.elements.kind.value === 'gig';
-  if (event.target.name === 'kind') form.elements.sets.value = gig ? '2' : '1';
-  form.elements.name.placeholder = gig ? `Gig ${today()}` : 'Practice';
+  if (event.target.name === 'date') form.elements.name.placeholder = today();
 });
 form.elements.name.required = false;
 form.addEventListener('submit', event => {
@@ -100,7 +97,6 @@ form.addEventListener('submit', event => {
   const name = form.elements.name.value.trim() || form.elements.name.placeholder;
   const list = createList({
     name,
-    kind: form.elements.kind.value,
     sets: Number(form.elements.sets.value),
     library: form.elements.library.value || libraries[0]?.name,
     date: form.elements.date.value,
@@ -114,7 +110,7 @@ $('import').addEventListener('submit', async event => {
   const {tunes} = await loadLibrary(entry);
   const sets = setsFromOrder(tunes, oldOrder(entry, tunes));
   if (!sets.length) return message('No order numbers found to bring in.');
-  const list = createList({name: `${entry.title || entry.name} (old order)`, kind: 'gig', library: entry.name, sets: 0});
+  const list = createList({name: `${entry.title || entry.name} (old order)`, library: entry.name, sets: 0});
   list.sets = sets;
   saveList(list, `fill ${list.name}`);
   render();
@@ -143,7 +139,7 @@ function addList({list, unmatched}, entry) {
   const names = new Set(allLists().map(l => l.name));
   let name = list.name;
   for (let n = 2; names.has(name); n++) name = `${list.name} (${n})`;
-  const created = createList({name, kind: list.kind, library: entry.name, sets: 0, date: list.date});
+  const created = createList({name, library: entry.name, sets: 0, date: list.date});
   created.sets = list.sets;
   saveList(created, `import ${name}`);
   render();

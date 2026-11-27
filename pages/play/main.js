@@ -7,14 +7,15 @@
 // made fresh each time, so new tunes appear in it by themselves.
 // Every list remembers the last tune played, to carry on from there.
 //
-// A practice list's items can be part of a tune and at a practice speed:
+// A list's items can be part of a tune and at a practice speed:
 //   {tune, from?, to?, loop?, speed?, label?}
 // from/to in seconds (with a `to` it loops, unless loop is false), speed as a
 // fraction of performance tempo, label your own description of it.
-// Changing A, B, the loop or the speed while a practice item plays saves it to
-// that item straight away. In other lists, the A and B of each tune are
-// remembered in this browser, even with the loop off. "+ Practice" adds the playing tune (or its loop) to a
-// practice list; the same tune can be added many times.
+// Changing A, B, the loop or the speed while an item plays saves it to that
+// item straight away. In All tunes A–Z (which has no items to keep them) the
+// A and B of each tune are remembered in this browser, even with the loop off.
+// "+ Practice" adds the playing tune (or its loop) to a list; the same tune
+// can be added many times.
 
 import {rememberSettings} from '../../settings.js';
 import {loadConfig, loadLibrary, performanceRate, byTitle, tuneMatches} from '../../shared/library.js';
@@ -68,7 +69,7 @@ fillSelect();
 function findList(id) {
   if (!id?.startsWith('all:')) return getList(id);
   const entry = libraries.find(l => 'all:' + l.name === id);
-  return entry && {id, name: 'All tunes A–Z', kind: 'all', library: entry.name, sets: []};
+  return entry && {id, name: 'All tunes A–Z', all: true, library: entry.name, sets: []};
 }
 
 const settings = () => ({
@@ -94,12 +95,12 @@ async function openList(id) {
     message(`Couldn't load the tunes: ${error.message}`);
     return;
   }
-  if (chosen.kind === 'all') {
+  if (chosen.all) {
     chosen.sets = [{name: 'A–Z', items: [...library.tunes].sort(byTitle).map(tune => ({tune: tune.key}))}];
   }
   list = chosen;
   current = null;
-  if (list.kind === 'all') editing = false;
+  if (list.all) editing = false;
   render();
   // Carry on from the last tune played in this list.
   const items = list.sets.flatMap(set => set.items);
@@ -118,7 +119,7 @@ function showEmpty() {
   const help = el('p', 'empty');
   const link = el('a', '', 'Lists page');
   link.href = '../lists/';
-  help.append('You have no lists in this browser yet. Make a gig set list or a practice list on the ', link, '.');
+  help.append('You have no lists in this browser yet. Make one on the ', link, '.');
   $('sets').replaceChildren(help);
   showUndo();
 }
@@ -129,7 +130,7 @@ function message(text) { $('message').textContent = text; }
 
 function render() {
   $('list-name').textContent = list.name;
-  $('edit').hidden = list.kind === 'all';
+  $('edit').hidden = !!list.all;
   $('edit').textContent = editing ? 'Done' : 'Edit';
   $('edit').setAttribute('aria-pressed', editing);
   document.body.classList.toggle('editing', editing);
@@ -141,7 +142,7 @@ function render() {
     if (document.activeElement !== $('tool-name')) $('tool-name').value = list.name;
     $('tool-date').value = listDate(list);
   }
-  if (select.selectedOptions[0] && list.kind !== 'all') select.selectedOptions[0].text = list.name;
+  if (select.selectedOptions[0] && !list.all) select.selectedOptions[0].text = list.name;
   showUndo();
   findRows();
 }
@@ -240,7 +241,7 @@ function renderItem(item, i) {
   if (item.label) title.append(el('span', 'note', item.label));
   main.append(el('span', 'pos', i + 1), title, el('span', 'meta', describe(tune, item)));
   row.append(main);
-  if (editing || list.kind === 'practice') row.append(button('⋯', 'more', `Options for ${tune?.title ?? item.tune}`));
+  if (!list.all) row.append(button('⋯', 'more', `Options for ${tune?.title ?? item.tune}`));
   return row;
 }
 
@@ -257,10 +258,7 @@ function describe(tune, item = {}) {
   const parts = [];
   const section = describeSection(tune, item);
   if (section) parts.push(section);
-  // Practice items always show their tempo; others when it isn't the usual one,
-  // or for a whole tune with a known tempo.
-  const speed = item.speed || 1;
-  if (list?.kind === 'practice' || speed !== 1 || (tune.target && !section)) parts.push(tempoText(tune, speed));
+  parts.push(tempoText(tune, item.speed || 1));
   if (tune.time !== '4/4') parts.unshift(tune.time);
   if (tune.keySignature) parts.unshift(tune.keySignature);
   return parts.join(' · ');
@@ -387,7 +385,7 @@ $('list-tools').addEventListener('click', event => {
 });
 
 $('add-set').addEventListener('click', () => {
-  const name = list.kind === 'gig' ? `Set ${list.sets.length + 1}` : `Part ${list.sets.length + 1}`;
+  const name = `Set ${list.sets.length + 1}`;
   list.sets.push({name, items: []});
   saveAndKeep(`add ${name}`);
 });
@@ -395,7 +393,7 @@ $('add-set').addEventListener('click', () => {
 // ---- Undo ----
 
 function showUndo() {
-  const last = list?.kind === 'all' ? null : lastChange();
+  const last = list?.all ? null : lastChange();
   $('undo').hidden = !last;
   if (last) $('undo').textContent = `Undo ${last.what}`;
 }
@@ -409,7 +407,7 @@ $('undo').addEventListener('click', () => {
   if (!list) { location.reload(); return; }
   current = key ? list.sets.flatMap(set => set.items).find(item => item.tune === key) ?? null : null;
   render();
-  if (current && list.kind === 'practice') applyItem(current);
+  if (current) applyItem(current);
   message(`Undone: ${last.what}`);
 });
 
@@ -578,9 +576,9 @@ function playItem(item, {autoplay = true} = {}) {
   showRow(rowOf.get(item));
   message('');
   $('now-title').textContent = tune.title + (tune.catalog ? ` (${tune.catalog})` : '') + (tune.arranger ? `, arr. ${tune.arranger}` : '');
-  // The item's own loop, else (outside practice lists, whose items say exactly
-  // what to play) the A and B last used with this tune, with the loop off.
-  const remembered = list.kind !== 'practice' && load(loopsKey(), {})[item.tune];
+  // The item's own loop; in All tunes A–Z, the A and B last used with this
+  // tune, with the loop off.
+  const remembered = list.all && load(loopsKey(), {})[item.tune];
   const loop = item.to != null ? {start: item.from ?? tune.start, end: item.to, on: item.loop !== false}
     : remembered ? {start: remembered.from, end: remembered.to, on: false} : null;
   loopSet = !!loop;
@@ -845,7 +843,7 @@ $('fine').addEventListener('keydown', event => {
 
 const loopsKey = () => 'loops:' + list.library;
 
-// After A or B moves: save it to a practice item, or remember it for the tune.
+// After A or B moves: save it to the item, or (in All tunes A–Z) remember it for the tune.
 function rememberLoop() {
   if (!current) return;
   if (storeInItem()) return showTime();
@@ -907,10 +905,10 @@ function openPart({item = null} = {}) {
   $('part-target').hidden = !!item;
 
   if (!item) {
-    const practice = allLists().filter(l => l.kind === 'practice' && l.library === list.library);
-    f.target.replaceChildren(...practice.map(l => new Option(l.name, l.id)), new Option('New practice list…', 'new'));
+    const lists = allLists().filter(l => l.library === list.library);
+    f.target.replaceChildren(...lists.map(l => new Option(l.name, l.id)), new Option('New list…', 'new'));
     const last = load('practice-target', null);
-    f.target.value = practice.some(l => l.id === last) ? last : (practice[0]?.id ?? 'new');
+    f.target.value = lists.some(l => l.id === last) ? last : (lists[0]?.id ?? 'new');
   }
   // When adding: the A and B in use (even with the loop off).
   const looping = !item && loopSet;
@@ -984,7 +982,7 @@ partForm.addEventListener('submit', event => {
 
   let target;
   if (f.target.value === 'new') {
-    target = createList({name: f.newname.value.trim() || 'Practice', kind: 'practice', library: list.library, sets: 1});
+    target = createList({name: f.newname.value.trim() || 'Practice', library: list.library, sets: 1});
     const firstAll = [...select.options].find(option => option.value.startsWith('all:'));
     select.add(new Option(target.name, target.id), firstAll);
   } else {
@@ -1004,7 +1002,7 @@ partForm.addEventListener('submit', event => {
 
 $('practise').addEventListener('click', () => openPart());
 
-// A practice item is whatever you set while it plays: this saves the loop and
+// An item is whatever you set while it plays: this saves the loop and
 // speed in use to it. Repeated changes of the same item share one Undo step.
 function partFromPlayer() {
   const part = {};
@@ -1020,7 +1018,7 @@ function partFromPlayer() {
 }
 
 function storeInItem() {
-  if (list?.kind !== 'practice' || !current) return false;
+  if (!list || list.all || !current) return false;
   const path = locate(current);
   if (!path) return false;
   const {tune, label} = current;
@@ -1028,11 +1026,11 @@ function storeInItem() {
   list.sets[path.set].items[path.index] = part;
   current = part;
   saveAndKeep(`change ${titleOf(part)}`, {merge: true});
-  note(`Saved to this practice item: ${describeSection(library.byKey.get(tune), part) || 'whole tune'}${part.speed ? ` · ${Math.round(part.speed * 100)}%` : ''}.`);
+  note(`Saved to this item: ${describeSection(library.byKey.get(tune), part) || 'whole tune'}${part.speed ? ` · ${Math.round(part.speed * 100)}%` : ''}.`);
   return true;
 }
 
-// Put a practice item's loop and speed into the player without restarting it.
+// Put an item's loop and speed into the player without restarting it.
 function applyItem(item) {
   const tune = library.byKey.get(item.tune);
   loopSet = item.to != null;

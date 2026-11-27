@@ -86,7 +86,7 @@ show();
 // Lists as files and links.
 import('../shared/share.js').then(async ({listData, readList, encodeLink, decodeLink, shortLink, readShortLink, shortLinkLibrary, listText}) => {
   const tunes = [{key: 'a.mp3', title: 'Alpha'}, {key: 'b.mp3', title: 'Bravo'}];
-  const list = {id: 'x', name: 'Gig', kind: 'gig', library: 'main', date: '2024-05-12', updated: 1, sets: [{name: 'Set 1', items: [{tune: 'a.mp3'}, {tune: 'old-b', from: 5}]}]};
+  const list = {id: 'x', name: 'Gig', library: 'main', date: '2024-05-12', updated: 1, sets: [{name: 'Set 1', items: [{tune: 'a.mp3'}, {tune: 'old-b', from: 5}]}]};
   const data = listData(list, key => ({'a.mp3': 'Alpha', 'old-b': 'Bravo'})[key]);
   const read = readList(JSON.parse(JSON.stringify(data)), tunes);
   check('list file: round trip, renamed tune found by title', read.list.sets[0].items, [{tune: 'a.mp3'}, {tune: 'b.mp3', from: 5}]);
@@ -99,14 +99,14 @@ import('../shared/share.js').then(async ({listData, readList, encodeLink, decode
 
   // Short links: sets and tunes only, found by place in the file and a title check.
   const lib = [{key: 'a.mp3', title: 'Alpha', index: 0}, {key: 'b.mp3', title: 'Bravo', index: 1}, {key: 'c.mp3', title: 'Charlie', index: 2}];
-  const gig = {name: 'Xmas gig_2', kind: 'gig', library: 'main', sets: [
+  const gig = {name: 'Xmas gig_2', library: 'main', sets: [
     {name: 'Set 1', items: [{tune: 'c.mp3'}, {tune: 'a.mp3', from: 3, speed: 0.8}]}, {name: 'Set 2', items: [{tune: 'b.mp3'}, {tune: 'gone'}]}]};
   const {code, left} = shortLink(gig, lib);
   check('short link: tunes not in the library are left out', left, 1);
   check('short link: is short', code.length < 60, true);
   check('short link: library', shortLinkLibrary(code.slice(1)), 'main');
   check('short link: round trip (details left out)', readShortLink(code.slice(1), lib).list,
-    {name: 'Xmas gig 2', kind: 'gig', library: 'main', sets: [
+    {name: 'Xmas gig 2', library: 'main', sets: [
       {name: 'Set 1', items: [{tune: 'c.mp3'}, {tune: 'a.mp3'}]}, {name: 'Set 2', items: [{tune: 'b.mp3'}]}]});
   const moved = [{key: 'b.mp3', title: 'Bravo', index: 0}, {key: 'c.mp3', title: 'Charlie', index: 1}, {key: 'a.mp3', title: 'Alpha', index: 2}];
   check('short link: file reordered, tunes still found by title check',

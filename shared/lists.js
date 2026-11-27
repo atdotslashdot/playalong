@@ -1,11 +1,11 @@
-// shared/lists.js — your gig set lists and practice lists, kept in this browser.
+// shared/lists.js — your lists (gig set lists, practice lists...), kept in this browser.
 //
 // A list is
-//   {id, name, kind: 'gig' | 'practice', library, sets: [{name, items: [item]}], date, updated}
+//   {id, name, library, sets: [{name, items: [item]}], date, updated}
 // date: the list's day as "2026-11-27" (for a gig, the gig's date; you can change it);
 // updated: when it last changed, in ms.
 // where `library` is a playlist name from playlists.json and an item is
-//   {tune}   (a tune key from that library; more fields come with practice items)
+//   {tune, from?, to?, loop?, speed?, label?}   (tune: a tune key from that library)
 //
 // Every change is saved straight away. The version before each change is
 // kept so that undo() can put it back.
@@ -80,10 +80,10 @@ export function newId() {
   return globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
-export function createList({name, kind = 'gig', library, sets = 1, date}) {
+export function createList({name, library, sets = 1, date}) {
   const list = {
-    id: newId(), name, kind, library, date: readDate(date) || dayOf(),
-    sets: Array.from({length: sets}, (_, i) => ({name: kind === 'gig' ? `Set ${i + 1}` : (sets > 1 ? `Part ${i + 1}` : 'Practice'), items: []})),
+    id: newId(), name, library, date: readDate(date) || dayOf(),
+    sets: Array.from({length: sets}, (_, i) => ({name: `Set ${i + 1}`, items: []})),
   };
   saveList(list, `create ${name}`);
   return list;

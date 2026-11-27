@@ -64,37 +64,14 @@ export async function printList(list) {
   return `Downloaded ${safeName(list.name)}.txt: open it and print it.`;
 }
 
-// Which kind of link: a short one (sets and tunes; the details come from the
-// server's tunes file) unless a practice list's loops, speeds or descriptions
-// are wanted too.
-function chooseLink(list) {
-  const extras = list.sets.some(set => set.items.some(item => Object.keys(item).some(field => field !== 'tune')));
-  if (!extras) return Promise.resolve('short');
-  const dialog = document.createElement('dialog');
-  dialog.innerHTML = `<form method="dialog">
-      <h2></h2>
-      <p>This list has loops, speeds or descriptions.</p>
-      <div style="display: flex; flex-direction: column; gap: .5rem">
-        <button value="short" class="primary">Just the tunes (short link)</button>
-        <button value="full">With loops, speeds and descriptions (long link)</button>
-        <button value="cancel">Cancel</button>
-      </div>
-    </form>`;
-  dialog.querySelector('h2').textContent = `Share ${list.name}`;
-  document.body.append(dialog);
-  dialog.showModal();
-  return new Promise(resolve => dialog.addEventListener('close', () => {
-    resolve(dialog.returnValue);
-    dialog.remove();
-  }, {once: true}));
-}
-
 // The link opens the Lists page, which offers to add the list.
+// A short link (sets and tunes; the details come from the server's tunes file)
+// unless the list's items have parts, speeds or descriptions, which need the
+// longer link that holds them.
 export async function shareList(list) {
-  const kind = await chooseLink(list);
-  if (kind !== 'short' && kind !== 'full') return '';
+  const extras = list.sets.some(set => set.items.some(item => Object.keys(item).some(field => field !== 'tune')));
   let code, note = '';
-  if (kind === 'short') {
+  if (!extras) {
     const library = await libraryOf(list);
     const result = shortLink(list, library?.tunes ?? []);
     code = result.code;
