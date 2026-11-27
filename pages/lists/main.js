@@ -4,22 +4,16 @@
 import {loadConfig, loadLibrary} from '../../shared/library.js';
 import {downloadBackup, restoreBackup} from '../../shared/backup.js';
 import {chooseFile} from '../../shared/files.js';
-import {exportList, printList, shareList, describeList} from '../../shared/list-tools.js';
+import {exportList, printList, shareList, describeList, copyList, emptyList, removeList} from '../../shared/list-tools.js';
+import {el} from '../../shared/dom.js';
 import {readList, decodeLink, readShortLink, shortLinkLibrary} from '../../shared/share.js';
-import {allLists, getList, saveList, deleteList, createList, duplicateList, undo, lastChange,
+import {allLists, getList, saveList, createList, undo, lastChange,
   setsFromOrder, oldOrder, listDate, dayOf} from '../../shared/lists.js';
 
 const $ = id => document.getElementById(id);
 const config = await loadConfig();
 const libraries = config.playlists || [];
 const libraryTitle = name => libraries.find(l => l.name === name)?.title || name;
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
 
 function button(text, run) {
   const node = el('button', '', text);
@@ -62,28 +56,18 @@ function renderList(list) {
   const actions = el('div', 'actions');
   actions.append(
     button('Copy', () => {
-      const name = prompt('Name for the copy', `${list.name} (copy)`)?.trim();
-      if (name) { duplicateList(list.id, name); render(); message(`Made ${name}.`); }
+      const copy = copyList(list);
+      if (copy) { render(); message(`Made ${copy.name}, dated today.`); }
     }),
     button('Rename', () => {
       const name = prompt('New name', list.name)?.trim();
       if (name) { saveList({...getList(list.id), name}, `rename ${name}`); render(); }
     }),
-    button('Empty', () => {
-      if (!confirm(`Take every tune out of ${list.name}? (Undo can bring them back.)`)) return;
-      const emptied = getList(list.id);
-      emptied.sets = emptied.sets.map(set => ({...set, items: []}));
-      saveList(emptied, `empty ${list.name}`);
-      render();
-    }),
+    button('Empty', () => { if (emptyList(list)) render(); }),
     button('Export', async () => message(await exportList(list))),
     button('Print text', async () => message(await printList(list))),
     button('Share link', async () => { const text = await shareList(list); if (text) message(text); }),
-    button('Delete', () => {
-      if (!confirm(`Delete ${list.name}? (Undo can bring it back.)`)) return;
-      deleteList(list.id, `delete ${list.name}`);
-      render();
-    }),
+    button('Delete', () => { if (removeList(list)) render(); }),
   );
   // The date: for a gig, the gig's; changing it re-sorts the lists.
   const date = el('input');

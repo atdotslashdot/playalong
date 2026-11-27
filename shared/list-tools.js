@@ -1,11 +1,35 @@
 // shared/list-tools.js — what you can do with a whole list, used by the Lists
-// page and the Play page's Edit mode: export it as a file, download it as text
-// for printing, and share a link to it. Each returns a message to show (or ''
-// when there's nothing to say).
+// page and the Play page's Edit mode: copy, empty or delete it (asking first),
+// export it as a file, download it as text for printing, and share a link to
+// it. Export, print and share return a message to show (or '' when there's
+// nothing to say).
 
 import {loadConfig, loadLibrary} from './library.js';
 import {download} from './files.js';
 import {listFileText, listText, listData, encodeLink, shortLink} from './share.js';
+import {getList, saveList, duplicateList, deleteList} from './lists.js';
+
+// Asks for a name; returns the copy (dated today), or null if cancelled.
+export function copyList(list) {
+  const name = prompt('Name for the copy', `${list.name} (copy)`)?.trim();
+  return name ? duplicateList(list.id, name) : null;
+}
+
+// Returns true if the list was emptied.
+export function emptyList(list) {
+  if (!confirm(`Take every tune out of ${list.name}? (Undo can bring them back.)`)) return false;
+  const emptied = getList(list.id);
+  emptied.sets = emptied.sets.map(set => ({...set, items: []}));
+  saveList(emptied, `empty ${list.name}`);
+  return true;
+}
+
+// Returns true if the list was deleted.
+export function removeList(list) {
+  if (!confirm(`Delete ${list.name}? (Undo can bring it back.)`)) return false;
+  deleteList(list.id, `delete ${list.name}`);
+  return true;
+}
 
 const listsPage = new URL('../pages/lists/', import.meta.url);
 

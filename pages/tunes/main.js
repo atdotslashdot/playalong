@@ -10,15 +10,9 @@ import {loadConfig, loadLibrary, editTune, addTune, forgetEdits, libraryFileText
 import {download} from '../../shared/files.js';
 import {Player} from '../../shared/player.js';
 import {toSeconds, tenths} from '../../shared/time.js';
+import {el} from '../../shared/dom.js';
 
 const $ = id => document.getElementById(id);
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
 
 const config = await loadConfig();
 const libraries = config.playlists || [];

@@ -18,20 +18,14 @@
 
 import {rememberSettings} from '../../settings.js';
 import {loadConfig, loadLibrary, performanceRate, byTitle, tuneMatches} from '../../shared/library.js';
-import {allLists, getList, saveList, undo, lastChange, createList, duplicateList, deleteList, listDate} from '../../shared/lists.js';
-import {exportList, printList, shareList} from '../../shared/list-tools.js';
+import {allLists, getList, saveList, undo, lastChange, createList, listDate} from '../../shared/lists.js';
+import {exportList, printList, shareList, copyList, emptyList, removeList} from '../../shared/list-tools.js';
+import {el} from '../../shared/dom.js';
 import {load, save} from '../../shared/storage.js';
 import {Player} from '../../shared/player.js';
 import {clock, toSeconds} from '../../shared/time.js';
 
 const $ = id => document.getElementById(id);
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
 
 function button(text, className, label) {
   const node = el('button', className, text);
@@ -338,25 +332,24 @@ function switchTo(id) {
 
 const tools = {
   copy() {
-    const name = prompt('Name for the copy', `${list.name} (copy)`)?.trim();
-    if (!name) return;
-    switchTo(duplicateList(list.id, name).id);
-    message(`Made ${name}, dated today: change the date above if it's for another day.`);
+    const copy = copyList(list);
+    if (!copy) return;
+    switchTo(copy.id);
+    message(`Made ${copy.name}, dated today: change the date above if it's for another day.`);
   },
   empty() {
-    if (!confirm(`Take every tune out of ${list.name}? (Undo can bring them back.)`)) return;
-    for (const set of list.sets) set.items = [];
+    if (!emptyList(list)) return;
+    list = getList(list.id);
     current = null;
-    saveAndKeep(`empty ${list.name}`);
+    render();
   },
   async export() { message(await exportList(list)); },
   async print() { message(await printList(list)); },
   async share() { const text = await shareList(list); if (text) message(text); },
   delete() {
-    if (!confirm(`Delete ${list.name}? (Undo can bring it back.)`)) return;
     const name = list.name;
+    if (!removeList(list)) return;
     player.pause();
-    deleteList(list.id, `delete ${name}`);
     editing = false;
     switchTo(null);
     message(`Deleted ${name}.`);
