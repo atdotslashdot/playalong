@@ -17,20 +17,6 @@
     <div id="top">
     <form id="settings">
       <label class="list-choice">List <select name="list"></select></label>
-      <details class="options">
-        <summary>Options</summary>
-        <label class="inline">Count-in
-          <select name="countin">
-            <option value="0">none</option><option value="1">1 bar</option><option value="2" selected>2 bars</option>
-          </select>
-        </label>
-        <label class="inline"><input type="checkbox" name="click" value="on"> Click during count-in</label>
-        <label class="inline"><input type="checkbox" name="loopcount" value="on"> Count in each time the loop goes round</label>
-        <p class="hint">The count-in is in the tune’s time signature at the speed it plays
-          (a tune without a bpm counts at 120).</p>
-        <label class="inline"><input type="checkbox" name="stop" value="on"> Stop after each tune</label>
-        <label class="inline"><input type="checkbox" name="hide" value="on"> Hide tunes with no recording</label>
-      </details>
     </form>
 
     <div class="list-head">
@@ -69,6 +55,7 @@
     <div class="now">
       <span id="now-title">Nothing playing</span>
       <span id="now-time">0:00 / 0:00</span>
+      <button id="cog" type="button" aria-label="Playing options" title="Count-in, click, stop after each tune…">⚙</button>
     </div>
     <div id="bar" role="slider" aria-label="Position" tabindex="0">
       <div id="bar-loop"></div>
@@ -112,6 +99,23 @@
   </section>
 
   <!-- Choosing tunes to add to a set. -->
+  <!-- Playing options (kept with the page's other settings, form="settings"). -->
+  <dialog id="play-options">
+    <h2>Playing options</h2>
+    <label class="inline">Count-in
+      <select name="countin" form="settings">
+        <option value="0">none</option><option value="1">1 bar</option><option value="2" selected>2 bars</option>
+      </select>
+    </label>
+    <label class="inline"><input type="checkbox" name="click" value="on" form="settings"> Click during count-in</label>
+    <label class="inline"><input type="checkbox" name="loopcount" value="on" form="settings"> Count in each time the loop goes round</label>
+    <label class="inline"><input type="checkbox" name="stop" value="on" form="settings"> Stop after each tune</label>
+    <label class="inline"><input type="checkbox" name="hide" value="on" form="settings"> Hide tunes with no recording</label>
+    <p class="hint">The count-in is in the tune’s time signature at the speed it plays
+      (a tune without a bpm counts at 120).</p>
+    <form method="dialog" class="row-end"><button value="done" class="primary">Done</button></form>
+  </dialog>
+
   <dialog id="picker">
     <form method="dialog" class="dialog-head">
       <h2 id="picker-title">Add tunes</h2>

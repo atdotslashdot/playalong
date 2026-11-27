@@ -332,6 +332,7 @@ function locate(item) {
 }
 
 $('edit').addEventListener('click', () => { editing = !editing; render(); });
+$('cog').addEventListener('click', () => $('play-options').showModal());
 
 // ---- The whole list (edit mode) ----
 
