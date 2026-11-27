@@ -29,23 +29,6 @@ let openKey = opened.get('tune');
 const back = opened.get('back')?.startsWith('../play/') ? opened.get('back') : null;
 if (openKey) history.replaceState(null, '', location.pathname);   // so the saved settings are used
 
-rememberSettings(form, {check: () => {
-  const name = openKey?.split('/')[0];
-  if (libraries.some(l => l.name === name)) form.elements.library.value = name;
-}, onChange: async () => {
-  const entry = libraries.find(l => l.name === form.elements.library.value) || libraries[0];
-  if (library?.entry !== entry) {
-    try {
-      library = await loadLibrary(entry);
-    } catch (error) {
-      return message(`Couldn't load the tunes: ${error.message}`);
-    }
-  }
-  render();
-  if (openKey && library.byKey.has(openKey)) openEditor(library.byKey.get(openKey));
-  openKey = null;
-}});
-
 // ---- The list ----
 
 function details(tune) {
@@ -181,9 +164,13 @@ player.metronome = () => {
 for (const name of ['bpm', 'time', 'pickup']) tuneForm.elements[name].addEventListener('input', () => player.silence());
 $('listen-click').addEventListener('change', () => player.silence());
 $('listen-back').addEventListener('click', loadListen);   // back to the start time, opened afresh
-$('mark-start').addEventListener('click', () => {
-  tuneForm.elements.start.value = tenths(player.time);
-});
+// Mark start and Tap fill in their boxes as typing would, so the same
+// follow-up runs (reopening at the start, the metronome, the estimate box).
+const typeInto = (input, value) => {
+  input.value = value;
+  input.dispatchEvent(new Event('input', {bubbles: true}));
+};
+$('mark-start').addEventListener('click', () => typeInto(tuneForm.elements.start, tenths(player.time)));
 player.addEventListener('time', () => {
   $('listen-time').textContent = player.loading ? 'Loading…' : tenths(player.time);
   $('listen-play').textContent = player.playing ? '⏸' : '▶';
@@ -215,8 +202,7 @@ $('tap').addEventListener('pointerdown', event => {
   }
   const gaps = taps.slice(1).map((t, i) => t - taps[i]).sort((a, b) => a - b);
   const median = gaps[Math.floor(gaps.length / 2)];
-  tuneForm.elements.bpm.value = Math.round(60000 / median);
-  tuneForm.elements.estimated.checked = false;
+  typeInto(tuneForm.elements.bpm, Math.round(60000 / median));   // also clears "estimate"
   tap.textContent = 'Tap';
 });
 tuneForm.elements.bpm.addEventListener('input', () => { tuneForm.elements.estimated.checked = false; });
@@ -256,3 +242,22 @@ tuneForm.addEventListener('submit', async event => {
   render();
   message(`${editing ? 'Saved' : 'Added'} ${fields.title}. ${library.editCount ? 'Download the tunes file to keep it on the server.' : ''}`);
 });
+
+// ---- Start ----
+// Last, so that everything above is ready before the library loads.
+rememberSettings(form, {check: () => {
+  const name = openKey?.split('/')[0];
+  if (libraries.some(l => l.name === name)) form.elements.library.value = name;
+}, onChange: async () => {
+  const entry = libraries.find(l => l.name === form.elements.library.value) || libraries[0];
+  if (library?.entry !== entry) {
+    try {
+      library = await loadLibrary(entry);
+    } catch (error) {
+      return message(`Couldn't load the tunes: ${error.message}`);
+    }
+  }
+  render();
+  if (openKey && library.byKey.has(openKey)) openEditor(library.byKey.get(openKey));
+  openKey = null;
+}});

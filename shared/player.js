@@ -76,6 +76,26 @@ export class Player extends EventTarget {
 
   // From the start point (the start of the music, or of the loop) it counts
   // in first; carrying on from anywhere else plays straight away.
+  // Change where it starts (and Restart goes) without reloading the recording.
+  setStart(seconds) {
+    if (this.item) this.item.start = seconds;
+    this.emit('time');
+  }
+
+  // Stop and forget the recording (nothing is loaded afterwards).
+  unload() {
+    this.stopCount();
+    this.loadToken = (this.loadToken || 0) + 1;   // a recording still loading is dropped
+    this.item = null;
+    this.loading = false;
+    this.wantPlay = false;
+    this.loop = {on: false, start: 0, end: 0};
+    this.audio.pause();
+    this.audio.removeAttribute('src');
+    this.audio.load();
+    this.emit('time');
+  }
+
   play() {
     this.stopCount();
     if (this.metronome()) audioContext()?.resume();   // while the tap allows it

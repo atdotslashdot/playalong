@@ -50,6 +50,7 @@ let loopSet = false;    // whether A and B have been set for the playing item (t
 let view = null;        // the zoomed-in part of the bar, {from, to} in seconds, or null
 let counting = null;    // the count-in's bar and beat, while it counts
 const rowOf = new Map();   // item → its <li>
+const LOOPS = 'loops';     // {tuneKey: {from, to}}: A and B last used with a tune in All tunes A–Z
 
 // ---- Choosing a list ----
 
@@ -90,24 +91,17 @@ const settings = () => ({
   hide: form.elements.hide.checked,
 });
 
-const updateSettings = rememberSettings(form, {onChange: () => {
-  if (select.value !== (list?.id ?? '')) openList(select.value);
-  else if (list) render();
-}});
-
 async function openList(id) {
   const chosen = id && findList(id);
   if (!chosen) return showEmpty();
   list = chosen;
-  current = null;
+  clearPlayer();
   if (list.readOnly) editing = false;
   render();
   const failed = [...library.failed, ...siteLists.failed.map(file => `${file} isn't a list`)];
   if (failed.length) message(`Couldn't load: ${failed.join('; ')}`);
   // Carry on from the last tune played in this list.
-  const items = list.sets.flatMap(set => set.items);
-  const last = load('position:' + list.id, null);
-  const item = last && (items[last.index]?.tune === last.tune ? items[last.index] : items.find(i => i.tune === last.tune));
+  const item = findAgain(load('position:' + list.id, null));
   if (item && library.byKey.get(item.tune)?.src) {
     playItem(item, {autoplay: false});
     message(`Carry on from ${titleOf(item)}: press ▶.`);
@@ -322,11 +316,21 @@ $('sets').addEventListener('click', event => {
 // Save, keeping `current` pointing at the playing item (saving reloads the
 // list from storage, which makes new objects).
 function saveAndKeep(what, options) {
-  const path = current && locate(current);
+  const place = placeOf(current);
   saveList(list, what, options);
   list = findList(list.id);
-  current = path ? list.sets[path.set]?.items[path.index] ?? null : null;
+  current = findAgain(place);
   render();
+}
+
+// The playing item's place in the list, to find it again once the list has
+// been reloaded (after a save, Undo or Restore, or when the list reopens):
+// the same position if it's still that tune, else the first of that tune.
+const placeOf = item => (item ? {tune: item.tune, index: list.sets.flatMap(set => set.items).indexOf(item)} : null);
+function findAgain(place) {
+  if (!place) return null;
+  const items = list.sets.flatMap(set => set.items);
+  return items[place.index]?.tune === place.tune ? items[place.index] : items.find(item => item.tune === place.tune) ?? null;
 }
 
 function locate(item) {
@@ -372,7 +376,7 @@ const tools = {
   empty() {
     if (!emptyList(list)) return;
     list = findList(list.id);
-    current = null;
+    clearPlayer();
     render();
   },
   async export() { message(await exportList(list)); },
@@ -387,15 +391,13 @@ const tools = {
     message(`Deleted ${name}.`);
   },
   restore() {
-    const key = current?.tune;
-    const index = current ? list.sets.flatMap(set => set.items).indexOf(current) : -1;
+    const place = placeOf(current);
     if (!restoreList(list)) return;
     list = findList(list.id);
     // The loaded tune takes its loop, speed and note from the site's version.
-    const items = list.sets.flatMap(set => set.items);
-    current = key ? (items[index]?.tune === key ? items[index] : items.find(item => item.tune === key)) ?? null : null;
-    if (current) applyItem(current);
-    else { loopSet = false; player.setLoop({on: false}); $('label').value = ''; }
+    const item = findAgain(place);
+    if (item) applyItem(item);
+    else clearPlayer();
     fillSelect();
     render();
     message(`${list.name} is as it is on the site again.`);
@@ -424,12 +426,13 @@ $('undo').addEventListener('click', () => {
   const last = undo();
   if (!last) return;
   if (!list || last.id !== list.id) { location.reload(); return; }
-  const key = current?.tune;
+  const place = placeOf(current);
   list = findList(list.id);
   if (!list) { location.reload(); return; }
-  current = key ? list.sets.flatMap(set => set.items).find(item => item.tune === key) ?? null : null;
+  const item = findAgain(place);
+  if (item) applyItem(item);
+  else clearPlayer();
   render();
-  if (current) applyItem(current);
   message(`Undone: ${last.what}`);
 });
 
@@ -457,7 +460,7 @@ function openItemMenu(item) {
   });
   act('Remove from list', () => {
     set.items.splice(path.index, 1);
-    if (item === current) current = null;
+    if (item === current) clearPlayer();
     saveAndKeep(`remove ${titleOf(item)}`);
   });
   // The one tune editor is on the Tunes page; it comes back here afterwards.
@@ -624,24 +627,49 @@ function playItem(item, {autoplay = true} = {}) {
     message(`No recording yet for ${titleOf(item)}.`);
     return;
   }
-  current = item;
-  speed = item.speed || 1;
+  const setup = itemSetup(item, tune);
   const flat = list.sets.flatMap(set => set.items);
   save('position:' + list.id, {tune: item.tune, index: flat.indexOf(item)});
   for (const [other, row] of rowOf) row.classList.toggle('playing', other === item);
   showRow(rowOf.get(item));
   message('');
   $('now-title').textContent = tune.title + (tune.catalog ? ` (${tune.catalog})` : '') + (tune.arranger ? `, arr. ${tune.arranger}` : '');
-  // The item's own loop; in All tunes A–Z (read-only), the A and B last used with this tune there, with the loop off.
+  view = null;
+  player.load({src: tune.src, title: tune.title, start: setup.start, loop: setup.loop, rate: performanceRate(tune) * setup.speed});
+  showItem(item, setup);
+  if (autoplay) player.play();
+}
+
+// What an item asks of the player: its loop (in All tunes A–Z, the A and B
+// last used with the tune, with the loop off), where it starts, and its speed.
+// Used both when it's loaded (playItem) and when it changes (applyItem).
+function itemSetup(item, tune) {
   const remembered = list.readOnly && item.to == null && load(LOOPS, {})[item.tune];
   const loop = item.to != null ? {start: item.from ?? tune.start, end: item.to, on: item.loop !== false}
     : remembered ? {start: remembered.from, end: remembered.to, on: false} : null;
-  loopSet = !!loop;
-  view = null;
-  player.load({src: tune.src, title: tune.title, start: wholeTune(item) ? tune.start : item.from ?? tune.start, loop, rate: performanceRate(tune) * speed});
+  return {loop, start: wholeTune(item) ? tune.start : item.from ?? tune.start, speed: item.speed || 1};
+}
+
+// The controls for the item now in the player.
+function showItem(item, setup) {
+  current = item;
+  loopSet = !!setup.loop;
+  speed = setup.speed;
   $('label').value = item.label || '';
   showSpeed();
-  if (autoplay) player.play();
+}
+
+// Nothing in the player (the playing item has left the list, or another list opened).
+function clearPlayer() {
+  player.unload();
+  current = null;
+  loopSet = false;
+  speed = 1;
+  view = null;
+  $('label').value = '';
+  $('now-title').textContent = 'Nothing playing';
+  for (const row of rowOf.values()) row.classList.remove('playing');
+  showSpeed();
 }
 
 function step(direction) {
@@ -898,7 +926,6 @@ $('fine').addEventListener('keydown', event => {
   if (event.key === 'Enter' && event.target.matches('[data-point]')) event.target.blur();
 });
 
-const LOOPS = 'loops';   // {tuneKey: {from, to}}, for All tunes A–Z
 
 // After A or B moves: save it to the item, or (in a read-only list) remember it for the tune.
 function rememberLoop() {
@@ -1091,16 +1118,14 @@ function storeInItem() {
   return true;
 }
 
-// Put an item's loop and speed into the player without restarting it.
+// Put an item's loop, start and speed into the player without reloading it.
 function applyItem(item) {
   const tune = library.byKey.get(item.tune);
-  loopSet = item.to != null;
-  $('label').value = item.label || '';
-  if (loopSet) player.setLoop({start: item.from ?? tune.start, end: item.to, on: item.loop !== false});
-  else player.setLoop({on: false});
-  speed = item.speed || 1;
-  player.setRate(performanceRate(tune) * speed);
-  showSpeed();
+  const setup = itemSetup(item, tune);
+  player.setLoop(setup.loop ? {...setup.loop} : {on: false});
+  player.setStart(setup.start);
+  player.setRate(performanceRate(tune) * setup.speed);
+  showItem(item, setup);
 }
 
 // A short note under the player about what just happened.
@@ -1121,3 +1146,10 @@ document.addEventListener('keydown', event => {
 // Leave room at the bottom of the page for the player bar.
 new ResizeObserver(() => document.body.style.setProperty('--player-height', $('player').offsetHeight + 'px')).observe($('player'));
 showTime();
+
+// ---- Start ----
+// Last, so that everything above is ready before the first list opens.
+const updateSettings = rememberSettings(form, {onChange: () => {
+  if (select.value !== (list?.id ?? '')) openList(select.value);
+  else if (list) render();
+}});
