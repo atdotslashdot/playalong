@@ -75,6 +75,8 @@ body.dragging-item { user-select: none; -webkit-user-select: none; touch-action:
 .controls .big { min-width: 4.5rem; font-size: 1.5rem; background: var(--accent); color: var(--surface); border-color: var(--accent); }
 .controls.small { margin-top: .4rem; flex-wrap: wrap; }
 .controls.small button { font-size: 1rem; min-height: 2.5rem; }
+#label { flex: 1 1 6rem; min-width: 0; max-width: 14rem; min-height: 2.5rem; }
+#label.off { color: var(--muted); opacity: .6; }   /* the loop is off: the note is kept but not in use */
 #loop[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
 .speed { display: inline-flex; gap: .25rem; margin-left: auto; }
 #speed { min-width: 6.5rem; font-variant-numeric: tabular-nums; }

@@ -73,6 +73,7 @@
     </div>
     <div class="controls small">
       <button id="set-a" type="button" title="Loop starts here">A</button>
+      <input id="label" placeholder="note, e.g. bars 9–16" maxlength="80" aria-label="Description of the loop" autocomplete="off">
       <button id="set-b" type="button" title="Loop ends here">B</button>
       <button id="loop" type="button" aria-pressed="false">Loop</button>
       <button id="zoom" type="button" aria-pressed="false" title="Show just the loop on the bar, to place A and B exactly">Zoom in</button>
@@ -134,7 +135,6 @@
   <dialog id="part">
     <form method="dialog" id="part-form">
       <h2 id="part-title">Practise</h2>
-      <label>Description <input name="label" placeholder="e.g. intro, sax soli, ending" maxlength="80"></label>
       <label id="part-target">Add to
         <select name="target"></select>
       </label>
@@ -149,7 +149,6 @@
       </div>
       <p id="part-help" class="help">Times as 1:05 or 1:05.3. Leave both empty for the whole tune,
         or To empty to play on to the end.</p>
-      <label class="inline"><input type="checkbox" name="loop" checked> Loop from From to To</label>
       <label>Speed
         <select name="speed"></select>
       </label>

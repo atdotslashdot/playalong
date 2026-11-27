@@ -136,7 +136,8 @@ lists/<name>.json           one of those lists (a file from Export)
 - **Carrying on:** every list remembers the last tune you played; open it again
   and that tune is ready, so press ▶ to carry on down the list.
 - **Play page, Edit:** add tunes to each set (choose the library under From, or All libraries; search, then "Add all" adds every tune shown), drag ≡ to reorder (also between
-  sets), or use ⋯ to move or remove a tune. Press Done when finished.
+  sets), or use ⋯ to clone, move or remove a tune, or **Edit tune…** to open it on
+  the Tunes page (closing the editor brings you back). Press Done when finished.
 - **Search this list:** type above the list to show only matching tunes (by title
   or description); tap one to play it, and the whole list comes back with it
   highlighted.
@@ -148,22 +149,23 @@ lists/<name>.json           one of those lists (a file from Export)
   it plays, ending early for a tune's pickup (⚙: its length, a click, and counting in each time the loop
   goes round).
 - **Loop:** A and B set the loop at the current position, Loop turns it on and off,
-  and the markers on the bar can be dragged. A and B are kept with the list's item (in All
-  tunes A–Z, with the tune), even with the loop off. Under the bar, A and B's
+  and the markers on the bar can be dragged. With the loop off the whole tune plays,
+  but A and B are kept with the list's item (in All tunes A–Z, with the tune), so Loop
+  brings them back. The box between A and B is the loop's note (e.g. "bars 9–16"),
+  shown under the title in the list; it's grey while the loop is off. Under the bar, A and B's
   times can be typed or moved a tenth of a second with ◀ ▶ (hold one down to
   keep moving). **Zoom in** makes
   the bar show just the loop (its start and end times are shown under it), so
   the markers can be dragged exactly.
 - **Practising part of a tune:** while a tune plays (from any list), set a loop
   with A and B if you want one, choose a speed, and press **+ Practice**. Pick a
-  list (or make a new one), and give it a description (your own words,
-  shown under the title in the list). Add the same tune as often as you
-  like: each item keeps its own part, speed and description. Parts are times
-  (`1:05` or `1:05.3`); untick Loop to just start from From.
+  list (or make a new one); the loop's note goes with it. Add the same tune as
+  often as you like: each item keeps its own part, speed and note. Parts are
+  times (`1:05` or `1:05.3`); leave To empty to just start from From.
 - **In a list:** what you set while an item plays is the item: moving A
   or B, turning the loop on or off, or changing the speed is saved to it straight
-  away (a note under the player says so; **Undo** takes it back). Tap ⋯ to type
-  its times, change its description, or clone it.
+  away (a note under the player says so; **Undo** takes it back), and so is the
+  loop's note.
 - **Speed:** − and + change it in steps of 5% of performance tempo; tap the
   tempo to go back to 100%.
 

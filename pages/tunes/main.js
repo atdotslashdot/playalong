@@ -22,7 +22,17 @@ $('library-choice').hidden = libraries.length < 2;
 let library = null;
 const message = text => { $('message').textContent = text; };
 
-rememberSettings(form, {onChange: async () => {
+// Opened from the Play page's "Edit tune…": ?tune=<key>&back=<../play/...>.
+// The tune's editor opens, and closing it goes back there.
+const opened = new URLSearchParams(location.search);
+let openKey = opened.get('tune');
+const back = opened.get('back')?.startsWith('../play/') ? opened.get('back') : null;
+if (openKey) history.replaceState(null, '', location.pathname);   // so the saved settings are used
+
+rememberSettings(form, {check: () => {
+  const name = openKey?.split('/')[0];
+  if (libraries.some(l => l.name === name)) form.elements.library.value = name;
+}, onChange: async () => {
   const entry = libraries.find(l => l.name === form.elements.library.value) || libraries[0];
   if (library?.entry !== entry) {
     try {
@@ -32,6 +42,8 @@ rememberSettings(form, {onChange: async () => {
     }
   }
   render();
+  if (openKey && library.byKey.has(openKey)) openEditor(library.byKey.get(openKey));
+  openKey = null;
 }});
 
 // ---- The list ----
@@ -177,7 +189,10 @@ player.addEventListener('time', () => {
   $('listen-play').textContent = player.playing ? '⏸' : '▶';
   $('listen-play').setAttribute('aria-label', player.playing ? 'Pause' : 'Play');
 });
-$('editor').addEventListener('close', () => player.pause());
+$('editor').addEventListener('close', () => {
+  player.pause();
+  if (back) location.href = back;
+});
 
 const numberOrNull = text => (text.trim() === '' ? null : Number(text));
 

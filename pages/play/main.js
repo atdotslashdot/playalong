@@ -242,7 +242,7 @@ function renderItem(item, i) {
   const title = el('span', 'title', tune?.title ?? `${item.tune} (not in the library)`);
   if (tune?.catalog) title.append(el('span', 'cat', `(${tune.catalog})`));
   if (tune?.arranger) title.append(el('span', 'arr', `arr. ${tune.arranger}`));
-  if (item.label) title.append(el('span', 'note', item.label));
+  if (item.label && !wholeTune(item)) title.append(el('span', 'note', item.label));
   main.append(el('span', 'pos', i + 1), title, el('span', 'meta', describe(tune, item)));
   row.append(main);
   if (!list.readOnly) row.append(button('⋯', 'more', `Options for ${tune?.title ?? item.tune}`));
@@ -268,12 +268,15 @@ function describe(tune, item = {}) {
   return parts.join(' · ');
 }
 
-// "1:05–1:32", "from 1:05"... or '' for the whole tune.
+// An item with its loop turned off plays the whole tune (its A, B and note are kept).
+const wholeTune = item => item.to != null && item.loop === false;
+
+// "1:05–1:32 ⟲", "from 1:05"... or '' for the whole tune.
 function describeSection(tune, {from, to, loop} = {}) {
-  if (from == null && to == null) return '';
+  if ((from == null && to == null) || (to != null && loop === false)) return '';
   const start = from ?? tune.start;
   if (to == null) return `from ${clock(start)}`;
-  return `${clock(start)}–${clock(to)}${loop === false ? '' : ' ⟲'}`;
+  return `${clock(start)}–${clock(to)} ⟲`;
 }
 
 // Which item a click inside the list was on.
@@ -436,7 +439,6 @@ function openItemMenu(item) {
     b.addEventListener('click', () => { $('item-menu').close(); run(); });
     actions.push(b);
   };
-  act('Change part and speed…', () => openPart({item}));
   act('Clone (practise it twice)', () => {
     set.items.splice(path.index + 1, 0, structuredClone(item));
     saveAndKeep(`clone ${titleOf(item)}`);
@@ -450,6 +452,12 @@ function openItemMenu(item) {
     set.items.splice(path.index, 1);
     if (item === current) current = null;
     saveAndKeep(`remove ${titleOf(item)}`);
+  });
+  // The one tune editor is on the Tunes page; it comes back here afterwards.
+  if (library.byKey.has(item.tune)) act('Edit tune…', () => {
+    save('position:' + list.id, {tune: item.tune, index: list.sets.flatMap(s => s.items).indexOf(item)});
+    const back = `../play/?list=${encodeURIComponent(list.id)}`;
+    location.href = `../tunes/?tune=${encodeURIComponent(item.tune)}&back=${encodeURIComponent(back)}`;
   });
   $('item-menu-actions').replaceChildren(...actions);
   $('item-menu').showModal();
@@ -623,7 +631,8 @@ function playItem(item, {autoplay = true} = {}) {
     : remembered ? {start: remembered.from, end: remembered.to, on: false} : null;
   loopSet = !!loop;
   view = null;
-  player.load({src: tune.src, title: tune.title, start: item.from ?? tune.start, loop, rate: performanceRate(tune) * speed});
+  player.load({src: tune.src, title: tune.title, start: wholeTune(item) ? tune.start : item.from ?? tune.start, loop, rate: performanceRate(tune) * speed});
+  $('label').value = item.label || '';
   showSpeed();
   if (autoplay) player.play();
 }
@@ -676,6 +685,7 @@ player.addEventListener('ended', () => {
 // ---- The player bar ----
 
 function showTime() {
+  $('label').classList.toggle('off', loopSet && !player.loop.on);
   const duration = player.duration;
   const {from, to} = view ?? {from: 0, to: duration};
   const span = to - from;
@@ -793,6 +803,9 @@ $('set-b').addEventListener('click', () => {
   loopSet = true;
   rememberLoop();
 });
+// The loop's note ("bars 9–16"): saved with the loop; greyed while the loop is off.
+$('label').addEventListener('change', () => storeInItem());
+
 $('loop').addEventListener('click', () => {
   if (!loopSet) return message('Set the loop first: press A where it starts and B where it ends.');
   player.setLoop({on: !player.loop.on});
@@ -909,9 +922,8 @@ $('slower').addEventListener('click', () => setSpeed(speed - 0.05));
 $('faster').addEventListener('click', () => setSpeed(speed + 0.05));
 $('speed').addEventListener('click', () => setSpeed(1));
 
-// ---- Practice parts: "+ Practice", "Change part and speed…", Save ----
+// ---- Practice parts: "+ Practice" ----
 
-let partItem = null;   // the item being changed, or null when adding a new one
 let partBase = null;   // the item the dialog is about
 
 const partForm = $('part-form');
@@ -931,38 +943,27 @@ function parsePoint(text) {
   return {error: `“${text}” isn’t a time like 1:05.`};
 }
 
-function openPart({item = null} = {}) {
-  partBase = item ?? current;
+function openPart() {
+  partBase = current;
   if (!partBase) return message('Play a tune first.');
-  partItem = item;
   const tune = library.byKey.get(partBase.tune);
   const f = partForm.elements;
-  $('part-title').textContent = `${item ? 'Change' : 'Practise'} ${tune?.title ?? partBase.tune}`;
-  $('part-ok').textContent = item ? 'Save' : 'Add';
-  $('part-target').hidden = !!item;
-
-  if (!item) {
-    const lists = [...allLists(), ...siteLists.map(withEdits)];
-    f.target.replaceChildren(...lists.map(l => new Option(l.name, l.id)), new Option('New list…', 'new'));
-    const last = load('practice-target', null);
-    f.target.value = lists.some(l => l.id === last) ? last : (lists[0]?.id ?? 'new');
-  }
-  // When adding: the A and B in use (even with the loop off).
-  const looping = !item && loopSet;
-  const from = item ? item.from : (looping ? player.loop.start : null);
-  const to = item ? item.to : (looping ? player.loop.end : null);
-  f.loop.checked = item ? item.loop !== false : true;
-  f.from.value = from == null ? '' : precise(from);
-  f.to.value = to == null ? '' : precise(to);
+  $('part-title').textContent = `Practise ${tune?.title ?? partBase.tune}`;
+  const lists = [...allLists(), ...siteLists.map(withEdits)];
+  f.target.replaceChildren(...lists.map(l => new Option(l.name, l.id)), new Option('New list…', 'new'));
+  const last = load('practice-target', null);
+  f.target.value = lists.some(l => l.id === last) ? last : (lists[0]?.id ?? 'new');
+  // The A and B in use (even with the loop off).
+  f.from.value = loopSet ? precise(player.loop.start) : '';
+  f.to.value = loopSet ? precise(player.loop.end) : '';
   // The speeds as tempos for this tune: "≈120 bpm (80%)".
   for (const option of f.speed.options) {
     const percent = Math.round(Number(option.value) * 100);
     const name = percent === 100 ? '100%, performance' : `${percent}%`;
     option.text = tune?.target ? `${tempoText(tune, Number(option.value))} (${name})` : (percent === 100 ? '100% (performance)' : name);
   }
-  f.speed.value = String(item ? (item.speed || 1) : speed);
+  f.speed.value = String(speed);
   if (!f.speed.value) f.speed.value = '1';
-  f.label.value = item?.label || '';
   f.newname.value = '';
   $('part-error').textContent = '';
   showNewName();
@@ -970,7 +971,7 @@ function openPart({item = null} = {}) {
 }
 
 function showNewName() {
-  $('part-new-name').hidden = !!partItem || partForm.elements.target.value !== 'new';
+  $('part-new-name').hidden = partForm.elements.target.value !== 'new';
 }
 partForm.elements.target.addEventListener('change', showNewName);
 
@@ -1002,20 +1003,9 @@ partForm.addEventListener('submit', event => {
   const part = {tune: partBase.tune};
   if (from.value != null) part.from = round(from.value);
   if (to.value != null) part.to = round(to.value);
-  if (to.value != null && !f.loop.checked) part.loop = false;
   if (Number(f.speed.value) !== 1) part.speed = Number(f.speed.value);
-  if (f.label.value.trim()) part.label = f.label.value.trim();
-
-  if (partItem) {
-    const path = locate(partItem);
-    if (!path) return;
-    list.sets[path.set].items[path.index] = part;
-    const wasPlaying = partItem === current;
-    if (wasPlaying) current = part;
-    saveAndKeep(`change ${tune.title}`);
-    if (wasPlaying) playItem(current, {autoplay: player.playing});
-    return;
-  }
+  const label = $('label').value.trim();   // the note in the player
+  if (label) part.label = label;
 
   let target;
   if (f.target.value === 'new') {
@@ -1058,7 +1048,8 @@ function storeInItem() {
   if (!list || list.readOnly || !current) return false;
   const path = locate(current);
   if (!path) return false;
-  const {tune, label} = current;
+  const {tune} = current;
+  const label = $('label').value.trim();
   const part = {tune, ...partFromPlayer(), ...(label ? {label} : {})};
   list.sets[path.set].items[path.index] = part;
   current = part;
@@ -1071,6 +1062,7 @@ function storeInItem() {
 function applyItem(item) {
   const tune = library.byKey.get(item.tune);
   loopSet = item.to != null;
+  $('label').value = item.label || '';
   if (loopSet) player.setLoop({start: item.from ?? tune.start, end: item.to, on: item.loop !== false});
   else player.setLoop({on: false});
   speed = item.speed || 1;

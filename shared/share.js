@@ -157,7 +157,7 @@ export function listText(list, tuneOf = () => undefined) {
       const name = tune ? tune.title + (tune.catalog ? ` (${tune.catalog})` : '') + (tune.arranger ? `, arr. ${tune.arranger}` : '') : item.tune;
       let line = `${String(i + 1).padStart(2)}. ${name}`;
       if (extras.length) line += `  (${extras.join(', ')})`;
-      if (item.label) line += ` - ${item.label}`;
+      if (item.label && !(item.to != null && item.loop === false)) line += ` - ${item.label}`;
       lines.push(line);
     });
     if (!set.items.length) lines.push('    (no tunes)');
