@@ -128,7 +128,7 @@ export const shortLinkLibrary = text => untidy(decodeURIComponent(text).split('~
 
 // ---- Plain text, for printing ----
 // The list's name, then each set with its tunes numbered; the key (and a time
-// signature other than 4/4) after each tune, its catalog number before it, and a practice item's
+// signature other than 4/4) after each tune, its catalog number before it and arranger after it, and a practice item's
 // description. tuneOf(key) gives the tune, or undefined if it isn't known.
 export function listText(list, tuneOf = () => undefined) {
   const lines = [list.name, '='.repeat(list.name.length)];
@@ -138,7 +138,7 @@ export function listText(list, tuneOf = () => undefined) {
     set.items.forEach((item, i) => {
       const tune = tuneOf(item.tune);
       const extras = [tune?.keySignature, tune?.time && tune.time !== '4/4' ? tune.time : null].filter(Boolean);
-      const name = tune ? [tune.catalog, tune.title].filter(Boolean).join(' ') : item.tune;
+      const name = tune ? [tune.catalog, tune.title].filter(Boolean).join(' ') + (tune.arranger ? `, arr. ${tune.arranger}` : '') : item.tune;
       let line = `${String(i + 1).padStart(2)}. ${name}`;
       if (extras.length) line += `  (${extras.join(', ')})`;
       if (item.label) line += ` - ${item.label}`;

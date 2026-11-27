@@ -71,6 +71,7 @@ function render() {
     button.dataset.key = tune.key;
     const title = el('span', 'title', tune.title);
     if (tune.catalog) title.prepend(el('span', 'cat', tune.catalog));
+    if (tune.arranger) title.append(el('span', 'arr', `arr. ${tune.arranger}`));
     const badge = tune.added ? 'new' : tune.changed ? 'changed' : '';
     button.append(title, badge ? el('span', 'badge', badge) : el('span'), el('span', 'meta', details(tune)));
     li.append(button);
@@ -117,6 +118,7 @@ function openEditor(tune) {
   $('editor-ok').textContent = tune ? 'Save' : 'Add';
   f.title.value = track.title ?? '';
   f.catalog.value = track.catalog ?? '';
+  f.arranger.value = track.arranger ?? '';
   f.file.value = track.file ?? '';
   f.key.value = track.key ?? '';
   f.time.value = track.time ?? '';
@@ -197,6 +199,7 @@ tuneForm.addEventListener('submit', async event => {
   const fields = {
     title: f.title.value.trim(),
     catalog: f.catalog.value.trim().toUpperCase() || null,
+    arranger: f.arranger.value.trim() || null,
     file: f.file.value.trim() || null,
     key: f.key.value.trim() || null,
     time: time && time !== '4/4' ? time : (editing?.track.time === '4/4' ? '4/4' : null),

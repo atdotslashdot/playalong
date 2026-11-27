@@ -46,3 +46,4 @@ dialog h2 { margin: 0 0 .75rem; font-size: 1.15rem; }
 #listen-time { min-width: 4.5rem; font-variant-numeric: tabular-nums; }
 #mark-start { margin-left: auto; }
 .cat { margin-right: .45em; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.arr { margin-left: .45em; color: var(--muted); font-size: .85em; font-weight: 400; }
