@@ -2,7 +2,7 @@
 // menu: open tests/ in the browser.
 
 import {toSeconds, toTime, clock, tenths} from '../shared/time.js';
-import {tuneKeys, performanceRate, applyEdits} from '../shared/library.js';
+import {tuneKeys, performanceRate, applyEdits, tuneMatches} from '../shared/library.js';
 import {parseOrder, setsFromOrder} from '../shared/lists.js';
 
 const results = [];
@@ -24,6 +24,8 @@ check('tuneKeys: id, file, title, repeats', tuneKeys([
   {id: 'x', title: 'A'}, {file: 'a.mp3', title: 'B'}, {title: 'C'}, {title: 'C'},
 ]), ['x', 'a.mp3', 'C', 'C#2']);
 
+const tm = (words, catalog = 'V16') => tuneMatches({title: 'Alpha Blues', catalog}, words);
+check('search: title words, catalog number in any case', [tm('blues'), tm('v16'), tm('V 16'), tm('v1'), tm('v16', '')], [true, true, true, false, false]);
 check('performanceRate', performanceRate({bpm: 200, target: 180}), 0.9);
 check('performanceRate without bpm', performanceRate({bpm: null, target: null}), 1);
 
@@ -105,9 +107,9 @@ import('../shared/share.js').then(async ({listData, readList, encodeLink, decode
   check('short link: file reordered, tunes still found by title check',
     readShortLink(code.slice(1), moved).list.sets.map(set => set.items.map(item => item.tune)), [['c.mp3', 'a.mp3'], ['b.mp3']]);
   check('short link: survives "~" re-encoded by an app', readShortLink(code.slice(1).replace(/~/g, '%7E'), lib).list.sets.length, 2);
-  const byKey = {a: {title: 'Alpha', keySignature: 'Bb', time: '4/4'}, b: {title: 'Bravo', time: '3/4'}};
+  const byKey = {a: {title: 'Alpha', catalog: 'V16', keySignature: 'Bb', time: '4/4'}, b: {title: 'Bravo', time: '3/4'}};
   check('text for printing', listText({name: 'Gig', sets: [{name: 'Set 1', items: [{tune: 'a'}, {tune: 'b', label: 'bars 9-16'}]}, {name: 'Set 2', items: []}]}, key => byKey[key]),
-    'Gig\n===\n\nSet 1\n 1. Alpha  (Bb)\n 2. Bravo  (3/4) - bars 9-16\n\nSet 2\n    (no tunes)\n');
+    'Gig\n===\n\nSet 1\n 1. V16 Alpha  (Bb)\n 2. Bravo  (3/4) - bars 9-16\n\nSet 2\n    (no tunes)\n');
   check('text for printing: one set has no heading', listText({name: 'P', sets: [{name: 'Set 1', items: [{tune: 'x'}]}]}), 'P\n=\n\n 1. x\n');
   let refused = false;
   try { readList({something: 'else'}); } catch { refused = true; }

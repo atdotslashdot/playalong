@@ -17,7 +17,7 @@
 // practice list; the same tune can be added many times.
 
 import {rememberSettings} from '../../settings.js';
-import {loadConfig, loadLibrary, performanceRate, byTitle} from '../../shared/library.js';
+import {loadConfig, loadLibrary, performanceRate, byTitle, tuneMatches} from '../../shared/library.js';
 import {allLists, getList, saveList, undo, lastChange, createList} from '../../shared/lists.js';
 import {load, save} from '../../shared/storage.js';
 import {Player} from '../../shared/player.js';
@@ -138,15 +138,16 @@ function render() {
 }
 
 // ---- Searching the list ----
-// Hides the rows that don't match (by title or description); the list's
+// Hides the rows that don't match (by title, catalog number or description); the list's
 // order and what plays next are unchanged. Playing a found tune clears it.
 
 function findRows() {
   const words = $('find').value.trim().toLowerCase();
   let shown = 0;
   for (const [item, row] of rowOf) {
-    const text = `${titleOf(item)} ${item.label || ''}`.toLowerCase();
-    row.hidden = !!words && !text.includes(words);
+    const tune = library.byKey.get(item.tune);
+    const found = tune ? tuneMatches(tune, words) : titleOf(item).toLowerCase().includes(words);
+    row.hidden = !!words && !found && !(item.label || '').toLowerCase().includes(words);
     if (!row.hidden) shown += 1;
   }
   for (const section of $('sets').querySelectorAll('section.set')) {
@@ -210,6 +211,7 @@ function renderItem(item, i) {
   if (editing) row.append(el('span', 'handle', '≡'));
   const main = button(null, 'item-main');
   const title = el('span', 'title', tune?.title ?? `${item.tune} (not in the library)`);
+  if (tune?.catalog) title.prepend(el('span', 'cat', tune.catalog));
   if (item.label) title.append(el('span', 'note', item.label));
   main.append(el('span', 'pos', i + 1), title, el('span', 'meta', describe(tune, item)));
   row.append(main);
@@ -437,7 +439,7 @@ function renderPicker() {
   const words = $('picker-search').value.trim().toLowerCase();
   const used = new Map();
   list.sets.forEach(set => set.items.forEach(item => used.set(item.tune, set.name)));
-  const tunes = [...library.tunes].sort(byTitle).filter(tune => !words || tune.title.toLowerCase().includes(words));
+  const tunes = [...library.tunes].sort(byTitle).filter(tune => tuneMatches(tune, words));
   pickerShown = tunes.filter(tune => !used.has(tune.key));
   $('add-all').textContent = `Add all ${pickerShown.length} not in the list`;
   $('add-all').hidden = !pickerShown.length;
@@ -445,7 +447,9 @@ function renderPicker() {
     const li = el('li');
     const b = button(null, 'pick');
     b.dataset.key = tune.key;
-    b.append(el('span', 'title', tune.title), el('span', 'meta', used.has(tune.key) ? `✓ in ${used.get(tune.key)}` : (tune.src ? '' : 'no recording')));
+    const name = el('span', 'title', tune.title);
+    if (tune.catalog) name.prepend(el('span', 'cat', tune.catalog));
+    b.append(name, el('span', 'meta', used.has(tune.key) ? `✓ in ${used.get(tune.key)}` : (tune.src ? '' : 'no recording')));
     if (!tune.src) b.classList.add('missing');
     li.append(b);
     return li;
@@ -485,7 +489,7 @@ function playItem(item, {autoplay = true} = {}) {
   for (const [other, row] of rowOf) row.classList.toggle('playing', other === item);
   rowOf.get(item)?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
   message('');
-  $('now-title').textContent = tune.title;
+  $('now-title').textContent = [tune.catalog, tune.title].filter(Boolean).join(' ');
   // The item's own loop, else (outside practice lists, whose items say exactly
   // what to play) the A and B last used with this tune, with the loop off.
   const remembered = list.kind !== 'practice' && load(loopsKey(), {})[item.tune];

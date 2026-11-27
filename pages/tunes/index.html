@@ -39,7 +39,7 @@
     </section>
 
     <div class="row">
-      <input id="search" type="search" placeholder="Search tunes" aria-label="Search tunes">
+      <input id="search" type="search" placeholder="Search by title or number" aria-label="Search tunes by title or catalog number">
       <button id="add" type="button">+ Add a tune</button>
     </div>
     <p id="message" aria-live="polite"></p>
@@ -49,7 +49,10 @@
   <dialog id="editor">
     <form method="dialog" id="tune-form">
       <h2 id="editor-title">Tune</h2>
-      <label>Title <input name="title" required maxlength="120"></label>
+      <div class="grid">
+        <label>Title <input name="title" required maxlength="120"></label>
+        <label>Catalog number <input name="catalog" placeholder="e.g. V16" maxlength="12" autocapitalize="characters"></label>
+      </div>
       <label>Recording <input name="file" placeholder="e.g. files/MyTune.mp3" maxlength="200" aria-describedby="file-help"></label>
       <p id="file-help" class="help">The mp3's place on the server, next to the tunes file. Leave empty if there's no recording yet.</p>
 

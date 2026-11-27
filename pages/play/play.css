@@ -118,3 +118,4 @@ dialog form { display: block; margin: 0; }
   background: var(--accent); color: var(--surface); }
 .mark.dragging .mark-label { font-size: .85rem; }
 .fine button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cat { margin-right: .45em; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -51,6 +51,7 @@ site's files:
    | field        | meaning |
    |--------------|---------|
    | `title`      | shown in the list |
+   | `catalog`    | optional: the band's number for the chart, e.g. `V16`. Shown before the title; searching for it finds the tune |
    | `file`       | the recording, relative to the playlist file. If there's no file, the tune is greyed out and skipped. |
    | `order`      | optional, old style: `2_05` = set 2, tune 5. Lists page → "Bring in old order numbers" turns these into a gig list. |
    | `bpm`        | the recording's tempo |

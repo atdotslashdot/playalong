@@ -6,7 +6,7 @@
 // (shared/library.js keeps the changes until the server's file has them).
 
 import {rememberSettings} from '../../settings.js';
-import {loadConfig, loadLibrary, editTune, addTune, forgetEdits, libraryFileText, byTitle} from '../../shared/library.js';
+import {loadConfig, loadLibrary, editTune, addTune, forgetEdits, libraryFileText, byTitle, tuneMatches} from '../../shared/library.js';
 import {download} from '../../shared/files.js';
 import {Player} from '../../shared/player.js';
 import {toSeconds, tenths} from '../../shared/time.js';
@@ -58,9 +58,9 @@ function details(tune) {
 
 function render() {
   const show = form.elements.show.value;
-  const words = $('search').value.trim().toLowerCase();
+  const words = $('search').value;
   const tunes = [...library.tunes].sort(byTitle).filter(tune =>
-    (!words || tune.title.toLowerCase().includes(words))
+    tuneMatches(tune, words)
     && (show === 'all' || (show === 'recorded' && tune.src) || (show === 'unrecorded' && !tune.src)
       || (show === 'estimated' && tune.bpmEstimated)
       || (show === 'changed' && (tune.changed || tune.added))));
@@ -70,6 +70,7 @@ function render() {
     button.type = 'button';
     button.dataset.key = tune.key;
     const title = el('span', 'title', tune.title);
+    if (tune.catalog) title.prepend(el('span', 'cat', tune.catalog));
     const badge = tune.added ? 'new' : tune.changed ? 'changed' : '';
     button.append(title, badge ? el('span', 'badge', badge) : el('span'), el('span', 'meta', details(tune)));
     li.append(button);
@@ -115,6 +116,7 @@ function openEditor(tune) {
   $('editor-title').textContent = tune ? 'Change tune' : 'Add a tune';
   $('editor-ok').textContent = tune ? 'Save' : 'Add';
   f.title.value = track.title ?? '';
+  f.catalog.value = track.catalog ?? '';
   f.file.value = track.file ?? '';
   f.key.value = track.key ?? '';
   f.time.value = track.time ?? '';
@@ -194,6 +196,7 @@ tuneForm.addEventListener('submit', async event => {
   const time = f.time.value.trim();
   const fields = {
     title: f.title.value.trim(),
+    catalog: f.catalog.value.trim().toUpperCase() || null,
     file: f.file.value.trim() || null,
     key: f.key.value.trim() || null,
     time: time && time !== '4/4' ? time : (editing?.track.time === '4/4' ? '4/4' : null),

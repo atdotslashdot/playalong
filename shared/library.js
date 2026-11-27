@@ -2,7 +2,7 @@
 //
 // playlists.json in the site's root folder lists the libraries (falling back to
 // playlists.example.json). Each library is a JSON file of tunes:
-//   {"playlist": [{title, file?, bpm?, bpm_estimated?, target_bpm?, start?, key?, time?, id?, order?}]}
+//   {"playlist": [{title, catalog?, file?, bpm?, bpm_estimated?, target_bpm?, start?, key?, time?, id?, order?}]}
 // See README.md for what each field means.
 
 import {load, save, remove} from './storage.js';
@@ -70,7 +70,7 @@ const cache = new Map();
 
 // The tunes of one library (an entry from playlists.json), with your edits:
 // {entry, tunes: [tune], byKey: Map, edits, editCount, ...}. A tune is
-// {key, title, file, src, bpm, target, start, keySignature, time, order, index,
+// {key, title, catalog, file, src, bpm, target, start, keySignature, time, order, index,
 //  track (its fields as in the file), changed, added}.
 export function loadLibrary(entry, {fresh = false} = {}) {
   if (fresh || !cache.has(entry.name)) cache.set(entry.name, fetchLibrary(entry));
@@ -92,6 +92,7 @@ async function fetchLibrary(entry) {
       key: keys[index],
       index,
       title: track.title || '(untitled)',
+      catalog: track.catalog || '',   // the band's number for it, e.g. "V16"
       file: track.file || null,
       src: track.file ? new URL(track.file, url).href : null,
       bpm,
@@ -154,6 +155,14 @@ export function libraryFileText(library) {
 
 // The playback rate for performance tempo: e.g. recorded at 200 bpm, played at 180 → 0.9.
 export const performanceRate = tune => (tune?.bpm && tune.target ? tune.target / tune.bpm : 1);
+
+// Does a search match the tune? Words in its title, or its catalog number
+// ("v16", "V 16").
+export function tuneMatches(tune, words) {
+  words = words.trim().toLowerCase();
+  if (!words || tune.title.toLowerCase().includes(words)) return true;
+  return !!tune.catalog && tune.catalog.toLowerCase() === words.replace(/[\s_-]/g, '');
+}
 
 // Sorting tunes by title, ignoring case, with numbers in numeric order.
 export const byTitle = (a, b) => a.title.localeCompare(b.title, undefined, {numeric: true, sensitivity: 'base'});
