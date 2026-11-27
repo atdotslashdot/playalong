@@ -780,7 +780,7 @@ $('bar').addEventListener('pointerdown', event => {
     bar.removeEventListener('pointermove', update);
     if (mark) {
       $(mark).classList.remove('dragging');
-      rememberLoop();
+      loopMoved(mark === 'mark-start' ? 'start' : 'end');
     }
   };
   bar.addEventListener('pointerup', done, {once: true});
@@ -798,8 +798,7 @@ $('set-a').addEventListener('click', () => {
   if (!current) return;
   const start = player.time;
   player.setLoop({start, end: loopSet && player.loop.end > start + 0.5 ? player.loop.end : player.duration});
-  loopSet = true;
-  rememberLoop();
+  loopMoved('start');
 });
 $('set-b').addEventListener('click', () => {
   if (!current) return;
@@ -807,8 +806,7 @@ $('set-b').addEventListener('click', () => {
   const tuneStart = library.byKey.get(current.tune)?.start || 0;
   const start = loopSet && player.loop.start < end - 0.5 ? player.loop.start : (tuneStart < end - 0.5 ? tuneStart : 0);
   player.setLoop({start, end, on: true});
-  loopSet = true;
-  rememberLoop();
+  loopMoved('end');
 });
 // The loop's note ("bars 9–16"): saved with the loop; greyed while the loop is off.
 $('label').addEventListener('change', () => storeInItem());
@@ -844,9 +842,12 @@ function nudge(which, by) {
   loopSet = true;
 }
 
-function nudged(which) {
+// Whenever A or B changes, however it was moved (dragged, ◀ ▶, typed, or
+// the A and B buttons): save it, and go to the new A (or just before the
+// new B) to hear it, so ▶ and ↺ start from there.
+function loopMoved(which) {
+  loopSet = true;
   rememberLoop();
-  // Go to just before the point moved, to hear it.
   player.seek(which === 'start' ? player.loop.start : Math.max(player.loop.start, player.loop.end - 2));
 }
 
@@ -862,7 +863,7 @@ $('fine').addEventListener('pointerdown', event => {
     clearTimeout(hold);
     clearInterval(repeat);
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) control.removeEventListener(type, stop);
-    nudged(which);
+    loopMoved(which);
   };
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) control.addEventListener(type, stop);
 });
@@ -872,7 +873,7 @@ $('fine').addEventListener('click', event => {
   const control = event.target.closest('[data-nudge]');
   if (!control || event.detail !== 0) return;
   nudge(control.dataset.nudge, Number(control.dataset.by));
-  nudged(control.dataset.nudge);
+  loopMoved(control.dataset.nudge);
 });
 $('fine').addEventListener('contextmenu', event => {
   if (event.target.closest('[data-nudge]')) event.preventDefault();   // no long-press menu on phones
@@ -891,8 +892,7 @@ $('fine').addEventListener('change', event => {
   const which = input.dataset.point;
   player.setLoop(which === 'start' ? {start: Math.min(value, player.loop.end - 0.5)} : {end: Math.max(value, player.loop.start + 0.5)});
   input.blur();
-  rememberLoop();
-  player.seek(which === 'start' ? player.loop.start : Math.max(player.loop.start, player.loop.end - 2));
+  loopMoved(which);
 });
 $('fine').addEventListener('keydown', event => {
   if (event.key === 'Enter' && event.target.matches('[data-point]')) event.target.blur();
