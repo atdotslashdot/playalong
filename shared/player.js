@@ -18,6 +18,7 @@ export class Player extends EventTarget {
     this.item = null;
     this.loop = {on: false, start: 0, end: 0};
     this.timer = null;
+    this.target = null;   // where a jump back is heading (see jump)
 
     audio.addEventListener('loadedmetadata', () => {
       if (!(this.loop.end > this.loop.start) || this.loop.end > audio.duration) this.loop.end = audio.duration;
@@ -28,7 +29,7 @@ export class Player extends EventTarget {
     audio.addEventListener('play', () => this.watch());
     audio.addEventListener('pause', () => this.emit('time'));
     audio.addEventListener('ended', () => {
-      if (this.loop.on) { audio.currentTime = this.loop.start; audio.play(); }
+      if (this.loop.on) { this.jump(this.loop.start); audio.play(); }
       else this.emit('ended');
     });
   }
@@ -36,7 +37,7 @@ export class Player extends EventTarget {
   emit(name, detail) { this.dispatchEvent(new CustomEvent(name, {detail})); }
 
   get duration() { return this.audio.duration || 0; }
-  get time() { return this.audio.currentTime || 0; }
+  get time() { return this.target ?? (this.audio.currentTime || 0); }
   get playing() { return !this.audio.paused; }
   get counting() { return this.timer !== null; }
 
@@ -71,8 +72,26 @@ export class Player extends EventTarget {
   seek(seconds) {
     seconds = Math.max(seconds, 0);
     if (this.audio.readyState < 1) this.seekOnLoad = seconds;   // not loaded yet: go there once it is
-    this.audio.currentTime = Math.min(seconds, this.duration || seconds);
+    this.jump(Math.min(seconds, this.duration || seconds));
     this.emit('time');
+  }
+
+  // Go to a time. Jumping straight there, browsers can land seconds away from
+  // it in some mp3s; going to 0 first and then on to the time lands where it should.
+  jump(seconds) {
+    const audio = this.audio;
+    if (seconds <= 0) {
+      this.target = null;
+      audio.currentTime = seconds;
+      return;
+    }
+    this.target = seconds;
+    audio.currentTime = 0;
+    audio.addEventListener('seeked', () => {
+      if (this.target !== seconds) return;   // another jump since
+      this.target = null;
+      audio.currentTime = seconds;
+    }, {once: true});
   }
 
   setRate(rate) {
@@ -121,7 +140,7 @@ export class Player extends EventTarget {
     const frame = () => {
       if (this.audio.paused) return;
       if (this.loop.on && (this.time >= this.loop.end || this.time < this.loop.start - 0.25)) {
-        this.audio.currentTime = this.loop.start;
+        this.jump(this.loop.start);
       }
       this.emit('time');
       requestAnimationFrame(frame);
