@@ -9,7 +9,7 @@ import {rememberSettings} from '../../settings.js';
 import {loadLibraries, loadLibrary, editTune, addTune, forgetEdits, libraryFileText, libraryFolder, recordingURL, byTitle, tuneMatches} from '../../shared/library.js';
 import {download} from '../../shared/files.js';
 import {Player} from '../../shared/player.js';
-import {toSeconds, tenths} from '../../shared/time.js';
+import {toSeconds, tenths, beatsPerBar, pickupBeats} from '../../shared/time.js';
 import {el} from '../../shared/dom.js';
 
 const $ = id => document.getElementById(id);
@@ -133,7 +133,7 @@ function openEditor(tune) {
 function loadListen() {
   player.pause();
   const file = tuneForm.elements.file.value.trim();
-  $('listen').hidden = !file;
+  $('listen').hidden = $('listen-help').hidden = !file;
   if (!file) return;
   const start = startValue();
   player.load({src: recordingURL(library, file), start: Number.isNaN(start) ? 0 : start ?? 0});
@@ -155,6 +155,19 @@ tuneForm.elements.start.addEventListener('input', () => {
   loadListen();
 });
 $('listen-play').addEventListener('click', () => player.toggle());
+
+// The metronome, from what's in the form now, so a changed bpm is heard at once.
+player.metronome = () => {
+  const f = tuneForm.elements;
+  const bpm = Number(f.bpm.value);
+  const start = startValue();
+  if (!$('listen-click').checked || !(bpm > 0) || Number.isNaN(start)) return null;
+  const time = f.time.value.trim() || '4/4';
+  const beat = 60 / bpm;
+  return {beat, anchor: (start ?? 0) + pickupBeats(f.pickup.value, time) * beat, perBar: beatsPerBar(time)};
+};
+for (const name of ['bpm', 'time', 'pickup']) tuneForm.elements[name].addEventListener('input', () => player.silence());
+$('listen-click').addEventListener('change', () => player.silence());
 $('listen-back').addEventListener('click', loadListen);   // back to the start time, opened afresh
 $('mark-start').addEventListener('click', () => {
   tuneForm.elements.start.value = tenths(player.time);

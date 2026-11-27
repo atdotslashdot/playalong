@@ -84,7 +84,11 @@
         <button id="listen-back" type="button" title="Back to the start time">⏮ Start</button>
         <span id="listen-time">0:00.0</span>
         <button id="mark-start" type="button" class="primary">Mark start here</button>
+        <label class="inline"><input type="checkbox" id="listen-click"> Metronome</label>
       </div>
+      <p id="listen-help" class="help">The recording plays at its own speed. With Metronome on, it clicks at the
+        recording bpm above, from the first bar line (Music starts at, plus any pickup): if the
+        clicks drift away from the band, change the bpm until they stay together.</p>
 
       <p id="editor-error" class="error" aria-live="polite"></p>
       <div class="row end">

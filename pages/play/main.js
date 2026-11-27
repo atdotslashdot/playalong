@@ -25,7 +25,7 @@ import {exportList, printList, shareList, copyList, emptyList, removeList, resto
 import {el} from '../../shared/dom.js';
 import {load, save} from '../../shared/storage.js';
 import {Player} from '../../shared/player.js';
-import {clock, toSeconds} from '../../shared/time.js';
+import {clock, toSeconds, beatsPerBar, pickupBeats} from '../../shared/time.js';
 
 const $ = id => document.getElementById(id);
 
@@ -719,18 +719,6 @@ function showTime() {
 player.addEventListener('time', showTime);
 
 // The count-in: bars of the tune's time signature at the speed it's playing.
-// Compound times (6/8, 9/8, 12/8) count the dotted crotchets, so their
-// notes (quavers) are a third of a counted beat.
-const compound = time => {
-  const [top, bottom] = String(time).split('/').map(Number);
-  return bottom === 8 && top > 3 && top % 3 === 0;
-};
-function beatsPerBar(time) {
-  const top = Number(String(time).split('/')[0]);
-  if (!(top > 0)) return 4;
-  return compound(time) ? top / 3 : top;
-}
-
 // A tune's pickup is counted in only when playing from where its music
 // starts, not from a loop or part that starts elsewhere.
 player.countIn = () => {
@@ -739,7 +727,7 @@ player.countIn = () => {
   const perBar = beatsPerBar(tune?.time);
   const bpm = (tune?.target || 120) * speed;
   const fromTop = tune && Math.abs(player.startPoint - tune.start) < 0.05;
-  const pickup = fromTop ? tune.pickup / (compound(tune.time) ? 3 : 1) : 0;
+  const pickup = fromTop ? pickupBeats(tune.pickup, tune.time) : 0;
   return {beats: countIn * perBar, perBar, interval: 60 / bpm, pickup, click, everyLoop: loopCount};
 };
 

@@ -6,6 +6,7 @@
 //     start: seconds where playing begins; loop: optional {start, end, on}
 //     (the loop points are kept when the loop is off, to turn it back on)
 //   player.countIn = () => ({beats: 8, perBar: 4, interval: 0.5, pickup: 1, click: true, everyLoop: false});
+//   player.metronome = () => ({beat: 0.5, anchor: 7, perBar: 4});   // or null: no clicks
 //   player.play(); player.pause(); player.restart();   // restart counts in
 //
 // Events (player.addEventListener): 'time' (about 30 times a second while
@@ -32,7 +33,10 @@ export class Player extends EventTarget {
       this.emit('time');
     });
     audio.addEventListener('play', () => this.watch());
-    audio.addEventListener('pause', () => this.emit('time'));
+    audio.addEventListener('playing', () => this.tick());
+    audio.addEventListener('pause', () => { this.silence(); this.emit('time'); });
+    audio.addEventListener('seeking', () => this.silence());
+    audio.addEventListener('ratechange', () => this.silence());
     audio.addEventListener('ended', () => {
       if (this.loop.on) this.goRound();
       else this.emit('ended');
@@ -72,6 +76,7 @@ export class Player extends EventTarget {
 
   play() {
     this.stopCount();
+    if (this.metronome()) audioContext()?.resume();   // while the tap allows it
     return this.start();
   }
 
@@ -164,6 +169,45 @@ export class Player extends EventTarget {
     this.emit('count', null);
   }
 
+  // The metronome, asked while playing: {beat (seconds of the recording per
+  // beat, so it follows the speed), anchor (a time in the recording on the
+  // first beat of a bar), perBar} or null for none. Set by the page.
+  metronome = () => null;
+
+  // While playing: click the beats due in the next moment, timed by the audio
+  // clock. Where the recording is on that clock is measured each time and
+  // smoothed; a jump (seek, loop, speed change) starts the measuring again.
+  tick() {
+    clearTimeout(this.ticker);
+    if (this.audio.paused) return;
+    this.ticker = setTimeout(() => this.tick(), 25);
+    const beats = this.metronome();
+    const context = audioContext();
+    if (!beats || !(beats.beat > 0) || !context || context.state !== 'running') { context?.resume(); return this.silence(); }
+    const rate = this.audio.playbackRate || 1;
+    const now = this.audio.currentTime;
+    const offset = context.currentTime - now / rate;   // audio clock time of the recording's 0
+    if (this.offset == null || Math.abs(offset - this.offset) > 0.05) { this.silence(); this.offset = offset; }
+    else this.offset += (offset - this.offset) * 0.1;
+    const ahead = 0.15 * rate;   // seconds of the recording
+    const end = this.loop.on ? Math.min(now + ahead, this.loop.end) : now + ahead;
+    this.tones = this.tones.slice(-8);   // the rest have sounded
+    let k = Math.max(Math.ceil((now - beats.anchor) / beats.beat - 1e-6), this.nextBeat ?? -Infinity);
+    for (; beats.anchor + k * beats.beat < end; k++) {
+      const at = this.offset + (beats.anchor + k * beats.beat) / rate;
+      if (at > context.currentTime) this.tones.push(clickAt(context, at, ((k % beats.perBar) + beats.perBar) % beats.perBar === 0));
+    }
+    this.nextBeat = k;
+  }
+
+  // Stop the metronome's clicks still to come (they're worked out again).
+  silence() {
+    for (const tone of this.tones || []) try { tone.stop(); } catch { /* already done */ }
+    this.tones = [];
+    this.offset = null;
+    this.nextBeat = null;
+  }
+
   // At the end of the loop: back to A, with a count-in if it's wanted every time.
   goRound() {
     if (this.countIn()?.everyLoop) {
@@ -189,31 +233,36 @@ export class Player extends EventTarget {
   }
 }
 
-// The count-in's clicks, timed by the audio clock: the first beat of each bar
-// is higher. Returns the tones (to stop them if the count-in is stopped).
+// Clicks, timed by the audio clock: the first beat of each bar is higher.
 let context;
-function scheduleClicks(beats, perBar, interval) {
+function audioContext() {
   try {
     context ||= new AudioContext();
-    context.resume();
-    const tones = [];
-    const begin = context.currentTime + 0.05;
-    for (let beat = 0; beat < beats; beat++) {
-      const at = begin + beat * interval;
-      const tone = context.createOscillator();
-      const volume = context.createGain();
-      tone.frequency.value = beat % perBar === 0 ? 1760 : 880;
-      volume.gain.setValueAtTime(0.4, at);
-      volume.gain.exponentialRampToValueAtTime(0.001, at + 0.08);
-      tone.connect(volume).connect(context.destination);
-      tone.start(at);
-      tone.stop(at + 0.1);
-      tones.push(tone);
-    }
-    return tones;
+    return context;
   } catch {
-    return [];   // no Web Audio
+    return null;   // no Web Audio
   }
+}
+
+function clickAt(context, at, high) {
+  const tone = context.createOscillator();
+  const volume = context.createGain();
+  tone.frequency.value = high ? 1760 : 880;
+  volume.gain.setValueAtTime(0.4, at);
+  volume.gain.exponentialRampToValueAtTime(0.001, at + 0.08);
+  tone.connect(volume).connect(context.destination);
+  tone.start(at);
+  tone.stop(at + 0.1);
+  return tone;
+}
+
+// The count-in's clicks. Returns the tones (to stop them if the count-in is stopped).
+function scheduleClicks(beats, perBar, interval) {
+  const context = audioContext();
+  if (!context) return [];
+  context.resume();
+  const begin = context.currentTime + 0.05;
+  return Array.from({length: beats}, (_, beat) => clickAt(context, begin + beat * interval, beat % perBar === 0));
 }
 
 // ---- Exact jumps in variable bitrate mp3s ----

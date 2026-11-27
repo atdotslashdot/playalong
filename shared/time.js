@@ -24,3 +24,17 @@ export function clock(seconds) {
 
 // tenths(65.25) → '1:05.3', for times that need to be exact (loops, start points).
 export const tenths = seconds => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
+
+// Counting a time signature: compound times (6/8, 9/8, 12/8) count the
+// dotted crotchets, so their notes (quavers) are a third of a counted beat.
+const compound = time => {
+  const [top, bottom] = String(time).split('/').map(Number);
+  return bottom === 8 && top > 3 && top % 3 === 0;
+};
+export function beatsPerBar(time) {
+  const top = Number(String(time).split('/')[0]);
+  if (!(top > 0)) return 4;
+  return compound(time) ? top / 3 : top;
+}
+// A pickup (in the time signature's notes) in counted beats.
+export const pickupBeats = (pickup, time) => (Number(pickup) || 0) / (compound(time) ? 3 : 1);
