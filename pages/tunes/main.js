@@ -134,7 +134,8 @@ function loadListen() {
   const file = tuneForm.elements.file.value.trim();
   $('listen').hidden = !file;
   if (!file) return;
-  player.load({src: new URL(file, library.url).href, start: startValue() ?? 0});
+  const start = startValue();
+  player.load({src: new URL(file, library.url).href, start: Number.isNaN(start) ? 0 : start ?? 0});
 }
 
 function startValue() {
@@ -144,16 +145,16 @@ function startValue() {
 }
 
 tuneForm.elements.file.addEventListener('change', loadListen);
-// A new start time: go there, so ▶ plays from it and you can hear whether
-// it's right.
+// A new start time: open the recording again there, so ▶ plays from it and
+// you can hear whether it's right. (Reopening, as when the editor opens, lands
+// on the time exactly; moving the playing recording can land seconds out.)
 tuneForm.elements.start.addEventListener('input', () => {
   const start = startValue();
   if (start == null || Number.isNaN(start)) return;
-  player.pause();
-  player.seek(start);
+  loadListen();
 });
 $('listen-play').addEventListener('click', () => player.toggle());
-$('listen-back').addEventListener('click', () => player.seek(startValue() || 0));
+$('listen-back').addEventListener('click', loadListen);   // back to the start time, opened afresh
 $('mark-start').addEventListener('click', () => {
   tuneForm.elements.start.value = tenths(player.time);
 });
