@@ -4,7 +4,7 @@
 import {loadConfig, loadLibrary} from '../../shared/library.js';
 import {downloadBackup, restoreBackup} from '../../shared/backup.js';
 import {chooseFile, download} from '../../shared/files.js';
-import {listFileText, listData, readList, encodeLink, decodeLink, shortLink, readShortLink, shortLinkLibrary} from '../../shared/share.js';
+import {listFileText, listText, listData, readList, encodeLink, decodeLink, shortLink, readShortLink, shortLinkLibrary} from '../../shared/share.js';
 import {allLists, getList, saveList, deleteList, createList, duplicateList, undo, lastChange,
   setsFromOrder, oldOrder} from '../../shared/lists.js';
 
@@ -75,6 +75,7 @@ function renderList(list) {
       render();
     }),
     button('Export', () => exportList(list)),
+    button('Print text', () => printText(list)),
     button('Share link', () => shareList(list)),
     button('Delete', () => {
       if (!confirm(`Delete ${list.name}? (Undo can bring it back.)`)) return;
@@ -145,6 +146,18 @@ const safeName = name => name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '
 async function exportList(list) {
   download(`${safeName(list.name)}.playalong.json`, listFileText(list, await titles(list)));
   message(`Downloaded ${list.name}. Open the Lists page on another device and use Import to add it there.`);
+}
+
+// A plain text file of the list, to print or paste into a message.
+async function printText(list) {
+  const entry = libraries.find(l => l.name === list.library) || libraries[0];
+  let tuneOf = () => undefined;
+  try {
+    const {byKey} = await loadLibrary(entry);
+    tuneOf = key => byKey.get(key);
+  } catch { /* print the keys instead of titles */ }
+  download(`${safeName(list.name)}.txt`, listText(list, tuneOf), 'text/plain');
+  message(`Downloaded ${safeName(list.name)}.txt: open it and print it.`);
 }
 
 // Which kind of link: a short one (sets and tunes; the details come from the

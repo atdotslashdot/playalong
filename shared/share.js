@@ -125,3 +125,25 @@ export function readShortLink(text, tunes) {
 
 // The library a short link is for (before its tunes are loaded).
 export const shortLinkLibrary = text => untidy(decodeURIComponent(text).split('~')[2] || '');
+
+// ---- Plain text, for printing ----
+// The list's name, then each set with its tunes numbered; the key (and a time
+// signature other than 4/4) after each tune, and a practice item's
+// description. tuneOf(key) gives the tune, or undefined if it isn't known.
+export function listText(list, tuneOf = () => undefined) {
+  const lines = [list.name, '='.repeat(list.name.length)];
+  for (const set of list.sets) {
+    lines.push('');
+    if (list.sets.length > 1) lines.push(set.name);
+    set.items.forEach((item, i) => {
+      const tune = tuneOf(item.tune);
+      const extras = [tune?.keySignature, tune?.time && tune.time !== '4/4' ? tune.time : null].filter(Boolean);
+      let line = `${String(i + 1).padStart(2)}. ${tune?.title ?? item.tune}`;
+      if (extras.length) line += `  (${extras.join(', ')})`;
+      if (item.label) line += ` - ${item.label}`;
+      lines.push(line);
+    });
+    if (!set.items.length) lines.push('    (no tunes)');
+  }
+  return lines.join('\n') + '\n';
+}

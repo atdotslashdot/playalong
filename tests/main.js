@@ -80,7 +80,7 @@ function show() {
 show();
 
 // Lists as files and links.
-import('../shared/share.js').then(async ({listData, readList, encodeLink, decodeLink, shortLink, readShortLink, shortLinkLibrary}) => {
+import('../shared/share.js').then(async ({listData, readList, encodeLink, decodeLink, shortLink, readShortLink, shortLinkLibrary, listText}) => {
   const tunes = [{key: 'a.mp3', title: 'Alpha'}, {key: 'b.mp3', title: 'Bravo'}];
   const list = {id: 'x', name: 'Gig', kind: 'gig', library: 'main', updated: 1, sets: [{name: 'Set 1', items: [{tune: 'a.mp3'}, {tune: 'old-b', from: 5}]}]};
   const data = listData(list, key => ({'a.mp3': 'Alpha', 'old-b': 'Bravo'})[key]);
@@ -105,6 +105,10 @@ import('../shared/share.js').then(async ({listData, readList, encodeLink, decode
   check('short link: file reordered, tunes still found by title check',
     readShortLink(code.slice(1), moved).list.sets.map(set => set.items.map(item => item.tune)), [['c.mp3', 'a.mp3'], ['b.mp3']]);
   check('short link: survives "~" re-encoded by an app', readShortLink(code.slice(1).replace(/~/g, '%7E'), lib).list.sets.length, 2);
+  const byKey = {a: {title: 'Alpha', keySignature: 'Bb', time: '4/4'}, b: {title: 'Bravo', time: '3/4'}};
+  check('text for printing', listText({name: 'Gig', sets: [{name: 'Set 1', items: [{tune: 'a'}, {tune: 'b', label: 'bars 9-16'}]}, {name: 'Set 2', items: []}]}, key => byKey[key]),
+    'Gig\n===\n\nSet 1\n 1. Alpha  (Bb)\n 2. Bravo  (3/4) - bars 9-16\n\nSet 2\n    (no tunes)\n');
+  check('text for printing: one set has no heading', listText({name: 'P', sets: [{name: 'Set 1', items: [{tune: 'x'}]}]}), 'P\n=\n\n 1. x\n');
   let refused = false;
   try { readList({something: 'else'}); } catch { refused = true; }
   check('not a list file is refused', refused, true);
