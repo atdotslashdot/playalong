@@ -1,7 +1,8 @@
 // shared/lists.js — your gig set lists and practice lists, kept in this browser.
 //
 // A list is
-//   {id, name, kind: 'gig' | 'practice', library, sets: [{name, items: [item]}], updated}
+//   {id, name, kind: 'gig' | 'practice', library, sets: [{name, items: [item]}], created, updated}
+// (created and updated are times in ms; lists made before `created` existed use updated)
 // where `library` is a playlist name from playlists.json and an item is
 //   {tune}   (a tune key from that library; more fields come with practice items)
 //
@@ -16,8 +17,11 @@ const UNDO_LIMIT = 30;
 
 const readAll = () => load(LISTS, {});
 
+// Newest first, by when they were made.
+export const createdAt = list => list.created || list.updated || 0;
+
 export function allLists() {
-  return Object.values(readAll()).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  return Object.values(readAll()).sort((a, b) => createdAt(b) - createdAt(a));
 }
 
 export const getList = id => readAll()[id] || null;
@@ -67,7 +71,7 @@ export function newId() {
 
 export function createList({name, kind = 'gig', library, sets = 1}) {
   const list = {
-    id: newId(), name, kind, library,
+    id: newId(), name, kind, library, created: Date.now(),
     sets: Array.from({length: sets}, (_, i) => ({name: kind === 'gig' ? `Set ${i + 1}` : (sets > 1 ? `Part ${i + 1}` : 'Practice'), items: []})),
   };
   saveList(list, `create ${name}`);
@@ -78,6 +82,7 @@ export function duplicateList(id, name) {
   const list = structuredClone(getList(id));
   list.id = newId();
   list.name = name;
+  list.created = Date.now();
   saveList(list, `copy ${name}`);
   return list;
 }

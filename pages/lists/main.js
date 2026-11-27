@@ -6,7 +6,7 @@ import {downloadBackup, restoreBackup} from '../../shared/backup.js';
 import {chooseFile, download} from '../../shared/files.js';
 import {listFileText, listText, listData, readList, encodeLink, decodeLink, shortLink, readShortLink, shortLinkLibrary} from '../../shared/share.js';
 import {allLists, getList, saveList, deleteList, createList, duplicateList, undo, lastChange,
-  setsFromOrder, oldOrder} from '../../shared/lists.js';
+  setsFromOrder, oldOrder, createdAt} from '../../shared/lists.js';
 
 const $ = id => document.getElementById(id);
 const config = await loadConfig();
@@ -83,7 +83,8 @@ function renderList(list) {
       render();
     }),
   );
-  card.append(title, el('p', 'details', details), actions);
+  const made = createdAt(list) && new Date(createdAt(list)).toLocaleString(undefined, {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+  card.append(title, el('p', 'details', details + (made ? ` · made ${made}` : '')), actions);
   return card;
 }
 

@@ -3,7 +3,7 @@
 
 import {toSeconds, toTime, clock, tenths} from '../shared/time.js';
 import {tuneKeys, performanceRate, applyEdits, tuneMatches} from '../shared/library.js';
-import {parseOrder, setsFromOrder} from '../shared/lists.js';
+import {parseOrder, setsFromOrder, createdAt} from '../shared/lists.js';
 
 const results = [];
 function check(name, actual, expected) {
@@ -29,6 +29,7 @@ check('search: title words, catalog number in any case', [tm('blues'), tm('v16')
 check('performanceRate', performanceRate({bpm: 200, target: 180}), 0.9);
 check('performanceRate without bpm', performanceRate({bpm: null, target: null}), 1);
 
+check('list made time, older lists use their last change', [createdAt({created: 3, updated: 9}), createdAt({updated: 9})], [3, 9]);
 check('parseOrder set_position', parseOrder('2_05'), {set: 2, position: 5});
 check('parseOrder set.position', parseOrder('1.10'), {set: 1, position: 10});
 check('parseOrder plain number', parseOrder('03'), {set: 0, position: 3});
