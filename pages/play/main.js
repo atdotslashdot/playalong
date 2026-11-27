@@ -270,7 +270,7 @@ function describe(tune, item = {}) {
 }
 
 // An item with its loop turned off plays the whole tune (its A, B and note are kept).
-const wholeTune = item => item.to != null && item.loop === false;
+function wholeTune(item) { return item.to != null && item.loop === false; }
 
 // "1:05–1:32 ⟲", "from 1:05"... or '' for the whole tune.
 function describeSection(tune, {from, to, loop} = {}) {
