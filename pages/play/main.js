@@ -101,7 +101,8 @@ async function openList(id) {
   current = null;
   if (list.readOnly) editing = false;
   render();
-  if (library.failed.length) message(`Couldn't load some tunes: ${library.failed.join('; ')}`);
+  const failed = [...library.failed, ...siteLists.failed.map(file => `${file} isn't a list`)];
+  if (failed.length) message(`Couldn't load: ${failed.join('; ')}`);
   // Carry on from the last tune played in this list.
   const items = list.sets.flatMap(set => set.items);
   const last = load('position:' + list.id, null);

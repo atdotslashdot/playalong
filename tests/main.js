@@ -63,7 +63,7 @@ function show() {
 show();
 
 // Lists as files and links.
-import('../shared/share.js').then(async ({listData, readList, listsFileText, readListsFile, encodeLink, decodeLink, shortLink, readShortLink, listText}) => {
+import('../shared/share.js').then(async ({listData, readList, listFileName, siteName, encodeLink, decodeLink, shortLink, readShortLink, listText}) => {
   const tunes = [{key: 'a.mp3', title: 'Alpha'}, {key: 'b.mp3', title: 'Bravo'}];
   const list = {id: 'x', name: 'Gig', date: '2024-05-12', updated: 1, sets: [{name: 'Set 1', items: [{tune: 'a.mp3'}, {tune: 'old-b', from: 5}]}]};
   const data = listData(list, key => ({'a.mp3': 'Alpha', 'old-b': 'Bravo'})[key]);
@@ -75,7 +75,8 @@ import('../shared/share.js').then(async ({listData, readList, listsFileText, rea
   check('list file: tunes given by title only', readList({playalongList: 1, list: {sets: [{items: [{title: 'bravo'}]}]}}, tunes).list.sets[0].items, [{tune: 'b.mp3'}]);
   check('list file: a bad date is ignored', 'date' in readList({playalongList: 1, list: {date: 'soon', sets: []}}).list, false);
   check('list link round trip', await decodeLink(await encodeLink(data)), data);
-  check('lists file round trip', readListsFile(JSON.parse(listsFileText([list], () => undefined)), tunes).map(l => [l.name, l.date, l.sets[0].items.length]), [['Gig', '2024-05-12', 2]]);
+  check('list file names', [listFileName('Summer gig (2026)'), listFileName('Summer gig (2026) (local copy)'), listFileName('Gig (local copy) (2)'), listFileName('!!')], ['summer-gig-2026.json', 'summer-gig-2026.json', 'gig.json', 'list.json']);
+  check('site name', [siteName('Gig (local copy)'), siteName('Gig (2)')], ['Gig', 'Gig (2)']);
 
   // Short links: sets and tunes only, found by library, place in its file and a title check.
   const names = ['band', 'trio'];

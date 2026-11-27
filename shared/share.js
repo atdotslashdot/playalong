@@ -4,8 +4,8 @@
 // File: {"playalongList": 1, "list": {name, date, sets}}, where each item also
 // carries the tune's title, so the file can be read by people and still finds
 // tunes whose key has changed.
-// Lists file for the server (lists.json): {"playalongLists": 1, "lists": [list...]}
-// with each list as in a list file.
+// The site's lists are list files in lists/, named in lists.json (see
+// shared/list-tools.js).
 // Link: a list file, compressed, after "#list=" on the Lists page's address.
 
 import {listDate, readDate} from './lists.js';
@@ -29,14 +29,12 @@ export function listData(list, titleOf = () => undefined) {
 
 export const listFileText = (list, titleOf) => JSON.stringify(listData(list, titleOf), null, 1) + '\n';
 
-export const listsFileText = (lists, titleOf) =>
-  JSON.stringify({playalongLists: FORMAT, lists: lists.map(list => listData(list, titleOf).list)}, null, 1) + '\n';
-
-// The lists in a lists file, each read as readList does.
-export function readListsFile(data, tunes = []) {
-  if (data?.playalongLists !== FORMAT || !Array.isArray(data.lists)) throw new Error('This isn’t a playalong lists file.');
-  return data.lists.map(list => readList({playalongList: FORMAT, list}, tunes).list);
-}
+// A list's name without " (local copy)" (added when a copy of one of the
+// site's lists came into this browser), and the file name Export gives it,
+// e.g. "Summer gig (2026) (local copy)" → "summer-gig-2026.json".
+export const siteName = name => String(name).replace(/\s*\(local copy\)(\s*\(\d+\))?\s*$/, '');
+export const listFileName = name =>
+  (siteName(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'list') + '.json';
 
 // Read a list file or link's contents. Throws if it isn't one.
 // Tunes are matched by key, then by title, in `tunes` (every library's tunes).

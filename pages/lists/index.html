@@ -33,10 +33,11 @@
     </form>
 
     <h2>On the site</h2>
-    <p class="note">Lists everyone sees: <code>lists.json</code> in the site's top folder. To change them,
-      download a new lists file and copy it there in place of the old one.</p>
+    <p class="note">Lists everyone sees. Each is a list file (what Export makes) in the site's
+      <code>lists/</code> folder, named in <code>lists.json</code>, which sets their order:
+      <code>{"lists": [{"name": "summer-gig-2026", "title": "Summer gig (2026)"}]}</code>.
+      To change one, Copy it, edit your copy, Export it and replace its file.</p>
     <div id="site-lists"></div>
-    <p><button id="publish" type="button">Download lists file…</button></p>
 
     <h2>Backup</h2>
     <div class="panel">
@@ -50,16 +51,5 @@
     </div>
   </main>
 
-  <dialog id="publish-dialog">
-    <form method="dialog">
-      <h2>Lists file for the site</h2>
-      <p>Tick the lists to put on the site (the ones there now are ticked).</p>
-      <div id="publish-choices" class="stack"></div>
-      <div class="actions">
-        <button value="cancel">Cancel</button>
-        <button value="ok" class="primary">Download lists.json</button>
-      </div>
-    </form>
-  </dialog>
 </body>
 </html>

@@ -1,12 +1,12 @@
 // shared/list-tools.js — what you can do with a whole list, used by the Lists
 // page and the Play page's Edit mode: copy, empty or delete it (asking first),
 // export it as a file, download it as text for printing, and share a link to
-// it; and the lists file for the server. Export, print and share return a
-// message to show (or '' when there's nothing to say).
+// it; and the site's lists. Export, print and share return a message to show
+// (or '' when there's nothing to say).
 
 import {loadAll, loadLibraries, loadJSON} from './library.js';
 import {download} from './files.js';
-import {listFileText, listsFileText, readListsFile, listText, listData, encodeLink, shortLink} from './share.js';
+import {listFileText, listFileName, siteName, readList, listText, listData, encodeLink, shortLink} from './share.js';
 import {getList, saveList, duplicateList, deleteList} from './lists.js';
 
 // Asks for a name; returns the copy (dated today), or null if cancelled.
@@ -32,24 +32,40 @@ export function removeList(list) {
 }
 
 const listsPage = new URL('../pages/lists/', import.meta.url);
-const siteListsFile = new URL('../lists.json', import.meta.url);
+const site = new URL('../', import.meta.url);
 
-// The lists everyone sees (lists.json on the server, if there is one), read-only:
-// each gets id "site:<n>" and siteList: true. tunes: every library's tunes.
+// The site's lists, read-only: lists.json names them in the order shown,
+//   {"lists": [{"name": "summer-gig-2026", "title": "Summer gig (2026)"}, ...]}
+// and each is a list file (as Export makes) in lists/<name>.json; title, if
+// given, is shown in place of the list's own name. Each gets id "site:<name>"
+// and siteList: true. tunes: every library's tunes. Lists that couldn't be
+// read are named in the result's `failed`.
 export async function loadSiteLists(tunes) {
-  let data;
+  let index;
   try {
-    data = await loadJSON(siteListsFile);
+    index = (await loadJSON(new URL('lists.json', site))).lists || [];
   } catch {
-    return [];   // no lists file yet
+    return Object.assign([], {failed: []});   // no site lists yet
   }
-  return readListsFile(data, tunes).map((list, n) => ({...list, id: `site:${n}`, siteList: true}));
+  const results = await Promise.allSettled(index.map(({name}) => loadJSON(new URL(`lists/${name}.json`, site))));
+  const lists = [], failed = [];
+  results.forEach((result, i) => {
+    const {name, title} = index[i];
+    try {
+      if (result.status === 'rejected') throw result.reason;
+      const {list} = readList(result.value, tunes);
+      lists.push({...list, name: title || list.name, id: `site:${name}`, siteList: true});
+    } catch {
+      failed.push(`lists/${name}.json`);
+    }
+  });
+  return Object.assign(lists, {failed});
 }
 
 // Every library's tunes (if they can't be loaded, files use keys in place of titles).
 const tunes = () => loadAll().catch(() => ({tunes: [], byKey: new Map()}));
 
-export const safeName = name => name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'list';
+const safeName = name => name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'list';
 
 export function describeList(list) {
   const tunes = list.sets.reduce((total, set) => total + set.items.length, 0);
@@ -59,8 +75,13 @@ export function describeList(list) {
 
 export async function exportList(list) {
   const {byKey} = await tunes();
-  download(`${safeName(list.name)}.playalong.json`, listFileText(list, key => byKey.get(key)?.title));
-  return `Downloaded ${list.name}. Open the Lists page on another device and use Import to add it there.`;
+  // A copy of one of the site's lists goes back under the site's name, so
+  // its file can replace the one on the site.
+  const name = siteName(list.name);
+  const file = listFileName(list.name);
+  download(file, listFileText({...list, name}, key => byKey.get(key)?.title));
+  return `Downloaded ${file}. To add it on another device use Import there; to put it on the site, copy it to lists/ and add `
+    + `{"name": "${file.slice(0, -5)}", "title": ${JSON.stringify(name)}} to lists.json (if it isn't there already).`;
 }
 
 // A plain text file of the list, to print or paste into a message.
@@ -68,14 +89,6 @@ export async function printList(list) {
   const {byKey} = await tunes();
   download(`${safeName(list.name)}.txt`, listText(list, key => byKey.get(key)), 'text/plain');
   return `Downloaded ${safeName(list.name)}.txt: open it and print it.`;
-}
-
-// The lists file for the server: the lists everyone sees, as lists.json.
-export async function downloadListsFile(lists) {
-  const {byKey} = await tunes();
-  download('lists.json', listsFileText(lists, key => byKey.get(key)?.title));
-  return `Downloaded lists.json with ${lists.length === 1 ? '1 list' : `${lists.length} lists`}. `
-    + 'Copy it to the top folder of the site (next to libraries.json), replacing the old one.';
 }
 
 // The link opens the Lists page, which offers to add the list.

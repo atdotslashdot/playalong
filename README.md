@@ -41,7 +41,8 @@ Your libraries, recordings and lists are not part of this repository (see
 libraries.json              the libraries
 libraries/<name>/tunes.json a library's tunes (Tunes page → Download tunes file)
 libraries/<name>/mp3/       its recordings
-lists.json                  lists everyone sees (Lists page → Download lists file)
+lists.json                  the lists everyone sees, in order
+lists/<name>.json           one of those lists (a file from Export)
 ```
 
 1. **`libraries.json`** names each library. `name` is its folder, and is part of
@@ -77,8 +78,17 @@ lists.json                  lists everyone sees (Lists page → Download lists f
    | `start`      | optional: the seconds into the recording where the music begins (e.g. `7` or `6.5`). Playing and Restart start here. |
    | `id`         | optional: a fixed name for the tune. A tune's key is the library's name, `/`, then its `id`, else `file`, else `title`, so give one if you'll rename files. |
 
-3. **`lists.json`** (optional) holds the lists everyone sees. Make it on the
-   Lists page with **Download lists file…**.
+3. **The site's lists** (optional) are list files in `lists/`, the files Export
+   makes, named in **`lists.json`** in the order they're shown. `title` is
+   optional, and shown in place of the list's own name:
+
+   ```json
+   {"lists": [{"name": "summer-gig", "title": "Summer gig"}]}
+   ```
+
+   To add a list someone sends you, put their file in `lists/` and add its line.
+   To change one, Copy it to your lists, edit it, Export it (the file keeps
+   the site's name) and replace its file.
 
 ## Using it
 
@@ -114,9 +124,9 @@ lists.json                  lists everyone sees (Lists page → Download lists f
   last gig's list to start the next one, or to cut it down to what needs
   practice, or Empty a list to start again. Every
   change is saved at once; **Undo** puts back the last change.
-- **The site's lists:** lists in `lists.json` appear for everyone, after your own lists
-  (read-only; on the Lists page, **Copy to my lists** makes one yours). **Download lists
-  file…** makes a new `lists.json` from the ones you tick.
+- **The site's lists:** lists named in `lists.json` appear for everyone, after your own
+  lists (read-only; on the Lists page, **Copy to my lists** makes one yours, called
+  "… (local copy)" while the site has one of that name).
 - **All tunes A–Z:** every library also appears in the Play page's list menu as
   "All tunes A–Z", made fresh from the library file each time, so tunes you add
   to the file show up by themselves. ⚙ → Hide tunes with no recording.

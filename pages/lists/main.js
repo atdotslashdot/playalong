@@ -1,11 +1,11 @@
 // The Lists page: make, copy, rename and delete your lists (kept in this
-// browser by shared/lists.js), see the site's lists (lists.json) and make a
-// new lists file for the site.
+// browser by shared/lists.js), and see the site's lists (lists/, named in
+// lists.json).
 
 import {loadAll, loadLibraries} from '../../shared/library.js';
 import {downloadBackup, restoreBackup} from '../../shared/backup.js';
 import {chooseFile} from '../../shared/files.js';
-import {exportList, printList, shareList, describeList, copyList, emptyList, removeList, loadSiteLists, downloadListsFile} from '../../shared/list-tools.js';
+import {exportList, printList, shareList, describeList, copyList, emptyList, removeList, loadSiteLists} from '../../shared/list-tools.js';
 import {el} from '../../shared/dom.js';
 import {readList, decodeLink, readShortLink} from '../../shared/share.js';
 import {allLists, getList, saveList, createList, undo, lastChange, listDate, dayOf} from '../../shared/lists.js';
@@ -34,7 +34,8 @@ function render() {
   } else {
     $('lists').replaceChildren(...lists.map(renderList));
   }
-  $('site-lists').replaceChildren(...(siteLists.length ? siteLists.map(renderSiteList) : [el('p', 'note', 'None yet.')]));
+  $('site-lists').replaceChildren(...(siteLists.length ? siteLists.map(renderSiteList) : [el('p', 'note', 'None yet.')]),
+    ...siteLists.failed.map(file => el('p', 'note', `Couldn't read ${file}.`)));
   const last = lastChange();
   $('undo').hidden = !last;
   if (last) $('undo').textContent = `Undo ${last.what}`;
@@ -170,28 +171,6 @@ async function importFromLink() {
     message(`Couldn't open that link: ${error.message}`);
   }
 }
-
-// ---- The lists file for the site ----
-// Ticked: the site's lists now, then any of yours. Each becomes a list on the site.
-
-$('publish').addEventListener('click', () => {
-  const choices = [...siteLists.map(list => ({list, on: true, where: 'on the site'})),
-    ...allLists().map(list => ({list, on: false, where: 'yours'}))];
-  $('publish-choices').replaceChildren(...choices.map(({list, on, where}, i) => {
-    const label = el('label', 'inline');
-    const box = Object.assign(el('input'), {type: 'checkbox', checked: on, value: i});
-    label.append(box, ` ${list.name} `, el('span', 'note', `(${where}, ${sizeOf(list)})`));
-    return label;
-  }));
-  const dialog = $('publish-dialog');
-  dialog.returnValue = '';
-  dialog.showModal();
-  dialog.addEventListener('close', async () => {
-    if (dialog.returnValue !== 'ok') return;
-    const picked = [...$('publish-choices').querySelectorAll('input:checked')].map(box => choices[box.value].list);
-    message(await downloadListsFile(picked));
-  }, {once: true});
-});
 
 // ---- Backup ----
 
