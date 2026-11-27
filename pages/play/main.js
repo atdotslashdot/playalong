@@ -59,7 +59,7 @@ function fillSelect() {
   const chosen = select.value;
   select.replaceChildren();
   for (const saved of allLists()) select.add(new Option(saved.name, saved.id));
-  for (const site of siteLists) select.add(new Option(`${site.name} (on the site)`, site.id));
+  for (const site of siteLists) select.add(new Option(site.name, site.id));
   for (const entry of libraries) {
     select.add(new Option(libraries.length > 1 ? `All tunes A–Z: ${entry.title || entry.name}` : 'All tunes A–Z', 'all:' + entry.name));
   }

@@ -121,14 +121,16 @@ $('undo').addEventListener('click', () => {
 
 // ---- Export, share and import ----
 
-// Add a list from an exported file, a link or the site. A list with the same
-// name gets "(2)" added, so nothing is overwritten.
+// Add a list from an exported file, a link or the site. A name the site's
+// lists already use gets "(local copy)", and one of yours "(2)", so names
+// stay different and nothing is overwritten.
 const importData = data => addList(readList(data, all.tunes));
 
 function addList({list, unmatched}) {
   const names = new Set(allLists().map(l => l.name));
-  let name = list.name;
-  for (let n = 2; names.has(name); n++) name = `${list.name} (${n})`;
+  const base = siteLists.some(site => site.name === list.name) ? `${list.name} (local copy)` : list.name;
+  let name = base;
+  for (let n = 2; names.has(name) || siteLists.some(site => site.name === name); n++) name = `${base} (${n})`;
   const created = createList({name, sets: 0, date: list.date});
   created.sets = structuredClone(list.sets);
   saveList(created, `import ${name}`);
