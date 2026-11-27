@@ -163,8 +163,31 @@ export async function loadAll() {
   const libraries = results.filter(r => r.status === 'fulfilled').map(r => r.value);
   const failed = results.flatMap((r, i) => (r.status === 'rejected' ? [`${entries[i].title || entries[i].name}: ${r.reason.message}`] : []));
   const tunes = libraries.flatMap(library => library.tunes);
+  const titles = new Map(libraries.map(l => [l.entry.name, l.entry.title || l.entry.name]));
+  markClashes(tunes, name => titles.get(name));
   return {libraries, tunes, byKey: new Map(tunes.map(tune => [tune.key, tune])), failed};
 }
+
+// Tunes another library also has (the same title and arranger, ignoring case)
+// get `from`, their library's title, so you can tell them apart. Two of one
+// library's tunes don't clash: their catalog numbers or arrangers do that.
+// libraryTitle: library name → its title.
+export function markClashes(tunes, libraryTitle) {
+  const same = tune => `${tune.title.trim().toLowerCase()}|${tune.arranger.trim().toLowerCase()}`;
+  const libs = new Map();
+  for (const tune of tunes) {
+    if (!libs.has(same(tune))) libs.set(same(tune), new Set());
+    libs.get(same(tune)).add(tune.library);
+  }
+  for (const tune of tunes) tune.from = libs.get(same(tune)).size > 1 ? libraryTitle(tune.library) : '';
+  return tunes;
+}
+
+// A tune's name as text: "Title (V16), arr. Smith · Library", each part only
+// when there is one (the library only when another library has the tune too).
+// The one place a name is put together (shared/dom.js tuneTitle builds the same, as elements).
+export const tuneName = tune => tune.title + (tune.catalog ? ` (${tune.catalog})` : '')
+  + (tune.arranger ? `, arr. ${tune.arranger}` : '') + (tune.from ? ` · ${tune.from}` : '');
 
 // The whole tunes file with your edits, ready to copy to the server.
 export function libraryFileText(library) {

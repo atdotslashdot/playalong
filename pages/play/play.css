@@ -123,8 +123,6 @@ dialog form { display: block; margin: 0; }
   background: var(--accent); color: var(--surface); }
 .mark.dragging .mark-label { font-size: .85rem; }
 .fine button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.cat { margin-left: .45em; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
-.arr { margin-left: .45em; color: var(--muted); font-size: .85em; font-weight: 400; }
 
 /* Edit mode: the whole list. */
 #list-tools { margin: .25rem 0 .75rem; padding: .6rem .75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }

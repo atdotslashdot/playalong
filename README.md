@@ -130,6 +130,9 @@ lists/<name>.json           one of those lists (a file from Export)
   "changed in this browser" on the Lists page) until you Export the list and replace
   its file on the site; **Restore from site** drops them. **Copy to my lists** makes
   a separate list of your own, called "… (local copy)" while the site has one of that name.
+- **Tunes in more than one library:** a tune whose title (and arranger) another
+  library also has shows its library's name after it, wherever it appears, so you
+  can tell which one a list holds. Giving one an arranger tells them apart instead.
 - **All tunes A–Z:** every library also appears in the Play page's list menu as
   "All tunes A–Z", made fresh from the library file each time, so tunes you add
   to the file show up by themselves. ⚙ → Hide tunes with no recording.

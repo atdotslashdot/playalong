@@ -19,10 +19,10 @@
 // can be added many times.
 
 import {rememberSettings} from '../../settings.js';
-import {loadAll, performanceRate, byTitle, tuneMatches} from '../../shared/library.js';
+import {loadAll, performanceRate, byTitle, tuneMatches, tuneName} from '../../shared/library.js';
 import {allLists, getList, saveList, undo, lastChange, createList, listDate} from '../../shared/lists.js';
 import {exportList, printList, shareList, copyList, emptyList, removeList, restoreList, withEdits, loadSiteLists} from '../../shared/list-tools.js';
-import {el} from '../../shared/dom.js';
+import {el, tuneTitle} from '../../shared/dom.js';
 import {load, save} from '../../shared/storage.js';
 import {Player} from '../../shared/player.js';
 import {clock, toSeconds, beatsPerBar, pickupBeats} from '../../shared/time.js';
@@ -234,9 +234,7 @@ function renderItem(item, i) {
   if (item === current) row.classList.add('playing');
   if (editing) row.append(el('span', 'handle', '≡'));
   const main = button(null, 'item-main');
-  const title = el('span', 'title', tune?.title ?? `${item.tune} (not in the library)`);
-  if (tune?.catalog) title.append(el('span', 'cat', `(${tune.catalog})`));
-  if (tune?.arranger) title.append(el('span', 'arr', `arr. ${tune.arranger}`));
+  const title = tune ? tuneTitle(tune) : el('span', 'title', `${item.tune} (not in the library)`);
   if (item.label && !wholeTune(item)) title.append(el('span', 'note', item.label));
   main.append(el('span', 'pos', i + 1), title, el('span', 'meta', describe(tune, item)));
   row.append(main);
@@ -283,7 +281,10 @@ function itemAt(node) {
 }
 
 const setIndexAt = node => Number(node.closest('section.set').dataset.set);
-const titleOf = item => library.byKey.get(item.tune)?.title ?? item.tune;
+function titleOf(item) {
+  const tune = library.byKey.get(item.tune);
+  return tune ? tuneName(tune) : item.tune;
+}
 
 $('sets').addEventListener('click', event => {
   const target = event.target;
@@ -589,10 +590,8 @@ function renderPicker() {
     const li = el('li');
     const b = button(null, 'pick');
     b.dataset.key = tune.key;
-    const name = el('span', 'title', tune.title);
-    if (tune.catalog) name.append(el('span', 'cat', `(${tune.catalog})`));
-    if (tune.arranger) name.append(el('span', 'arr', `arr. ${tune.arranger}`));
     const where = !from && libraries.length > 1 ? libraryTitle(tune.library) : '';
+    const name = tuneTitle(tune, {library: !where});   // the library is in the details already
     const state = used.has(tune.key) ? `✓ in ${used.get(tune.key)}` : (tune.src ? '' : 'no recording');
     b.append(name, el('span', 'meta', [where, state].filter(Boolean).join(' · ')));
     if (!tune.src) b.classList.add('missing');
@@ -613,7 +612,7 @@ $('picker-list').addEventListener('click', event => {
   const key = event.target.closest('.pick')?.dataset.key;
   if (!key) return;
   list.sets[pickerSet].items.push({tune: key});
-  saveAndKeep(`add ${library.byKey.get(key).title}`);
+  saveAndKeep(`add ${tuneName(library.byKey.get(key))}`);
   renderPicker();
 });
 
@@ -633,7 +632,7 @@ function playItem(item, {autoplay = true} = {}) {
   for (const [other, row] of rowOf) row.classList.toggle('playing', other === item);
   showRow(rowOf.get(item));
   message('');
-  $('now-title').textContent = tune.title + (tune.catalog ? ` (${tune.catalog})` : '') + (tune.arranger ? `, arr. ${tune.arranger}` : '');
+  $('now-title').textContent = tuneName(tune);
   view = null;
   player.load({src: tune.src, title: tune.title, start: setup.start, loop: setup.loop, rate: performanceRate(tune) * setup.speed});
   showItem(item, setup);
@@ -1002,7 +1001,7 @@ function openPart() {
   if (!partBase) return message('Play a tune first.');
   const tune = library.byKey.get(partBase.tune);
   const f = partForm.elements;
-  $('part-title').textContent = `Practise ${tune?.title ?? partBase.tune}`;
+  $('part-title').textContent = `Practise ${tune ? tuneName(tune) : partBase.tune}`;
   const lists = [...allLists(), ...siteLists.map(withEdits)];
   f.target.replaceChildren(...lists.map(l => new Option(l.name, l.id)), new Option('New list…', 'new'));
   const last = load('practice-target', null);
@@ -1078,13 +1077,13 @@ partForm.addEventListener('submit', event => {
   save('practice-target', target.id);
   if (target.id === list.id) {
     list.sets[list.sets.length - 1].items.push(part);
-    saveAndKeep(`practise ${tune.title}`);
+    saveAndKeep(`practise ${tuneName(tune)}`);
   } else {
     target.sets[target.sets.length - 1].items.push(part);
-    saveList(target, `practise ${tune.title}`);
+    saveList(target, `practise ${tuneName(tune)}`);
     showUndo();
   }
-  message(`Added to ${target.name}: ${tune.title}${describeSection(tune, part) ? ', ' + describeSection(tune, part) : ''}.`);
+  message(`Added to ${target.name}: ${tuneName(tune)}${describeSection(tune, part) ? ', ' + describeSection(tune, part) : ''}.`);
 });
 
 $('practise').addEventListener('click', () => openPart());

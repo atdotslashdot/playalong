@@ -9,6 +9,7 @@
 // Link: a list file, compressed, after "#list=" on the Lists page's address.
 
 import {listDate, readDate} from './lists.js';
+import {tuneName} from './library.js';
 
 const FORMAT = 1;
 
@@ -154,7 +155,7 @@ export function listText(list, tuneOf = () => undefined) {
     set.items.forEach((item, i) => {
       const tune = tuneOf(item.tune);
       const extras = [tune?.keySignature, tune?.time && tune.time !== '4/4' ? tune.time : null].filter(Boolean);
-      const name = tune ? tune.title + (tune.catalog ? ` (${tune.catalog})` : '') + (tune.arranger ? `, arr. ${tune.arranger}` : '') : item.tune;
+      const name = tune ? tuneName(tune) : item.tune;
       let line = `${String(i + 1).padStart(2)}. ${name}`;
       if (extras.length) line += `  (${extras.join(', ')})`;
       if (item.label && !(item.to != null && item.loop === false)) line += ` - ${item.label}`;

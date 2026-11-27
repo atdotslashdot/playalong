@@ -10,7 +10,7 @@ import {loadLibraries, loadLibrary, editTune, addTune, forgetEdits, libraryFileT
 import {download} from '../../shared/files.js';
 import {Player} from '../../shared/player.js';
 import {toSeconds, tenths, beatsPerBar, pickupBeats} from '../../shared/time.js';
-import {el} from '../../shared/dom.js';
+import {el, tuneTitle} from '../../shared/dom.js';
 
 const $ = id => document.getElementById(id);
 
@@ -57,9 +57,7 @@ function render() {
     const button = el('button', 'tune' + (tune.src ? '' : ' missing'));
     button.type = 'button';
     button.dataset.key = tune.key;
-    const title = el('span', 'title', tune.title);
-    if (tune.catalog) title.append(el('span', 'cat', `(${tune.catalog})`));
-    if (tune.arranger) title.append(el('span', 'arr', `arr. ${tune.arranger}`));
+    const title = tuneTitle(tune);
     const badge = tune.added ? 'new' : tune.changed ? 'changed' : '';
     button.append(title, badge ? el('span', 'badge', badge) : el('span'), el('span', 'meta', details(tune)));
     li.append(button);

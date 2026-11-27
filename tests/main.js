@@ -2,7 +2,7 @@
 // menu: open tests/ in the browser.
 
 import {toSeconds, toTime, clock, tenths} from '../shared/time.js';
-import {tuneKeys, performanceRate, applyEdits, tuneMatches} from '../shared/library.js';
+import {tuneKeys, performanceRate, applyEdits, tuneMatches, markClashes, tuneName} from '../shared/library.js';
 import {listDate, readDate} from '../shared/lists.js';
 
 const results = [];
@@ -26,6 +26,13 @@ check('tuneKeys: id, file, title, repeats', tuneKeys([
 
 const tm = (words, catalog = 'V16') => tuneMatches({title: 'Alpha Blues', catalog, arranger: 'Smith'}, words);
 check('search: title words, catalog number in any case', [tm('blues'), tm('v16'), tm('V 16'), tm('v1'), tm('v16', ''), tm('smith')], [true, true, true, false, false, true]);
+const tn = (library, title, arranger = '', catalog = '') => ({library, title, arranger, catalog});
+const marked = markClashes([tn('band', 'Alpha Blues'), tn('trio', ' alpha blues '), tn('band', 'Bravo', '', 'V1'), tn('band', 'Bravo', '', 'V2'),
+  tn('band', 'Charlie', 'Smith'), tn('trio', 'Charlie', 'Jones')], name => ({band: 'Big band', trio: 'Trio'})[name]);
+check('clashes: same title in two libraries (any case), not within one, not with other arrangers',
+  marked.map(t => t.from), ['Big band', 'Trio', '', '', '', '']);
+check('tuneName: every part', tuneName({title: 'Alpha', catalog: 'V16', arranger: 'Smith', from: 'Trio'}), 'Alpha (V16), arr. Smith · Trio');
+check('tuneName: title only', tuneName({title: 'Alpha', catalog: '', arranger: '', from: ''}), 'Alpha');
 check('performanceRate', performanceRate({bpm: 200, target: 180}), 0.9);
 check('performanceRate without bpm', performanceRate({bpm: null, target: null}), 1);
 
