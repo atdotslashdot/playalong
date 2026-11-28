@@ -986,6 +986,32 @@ function rememberLoop() {
   showTime();
 }
 
+// Clear A–B: no loop any more, and no note for it; the item is the whole tune
+// again, from the tune's own start (Undo brings it back). The music plays on.
+function clearLoop() {
+  if (!current || !loopSet) return;
+  loopSet = false;
+  view = null;
+  player.setLoop({on: false});
+  player.setStart(library.byKey.get(current.tune)?.start || 0);
+  $('label').value = '';
+  if (list.readOnly) {
+    const loops = load(LOOPS, {});
+    delete loops[current.tune];
+    save(LOOPS, loops);
+    note('A and B cleared.');
+  } else {
+    // Without its old from, to and loop first, as partFromPlayer keeps current.from.
+    const path = locate(current);
+    const {from, to, loop, ...rest} = current;
+    if (path) list.sets[path.set].items[path.index] = rest;
+    current = rest;
+    storeInItem();
+  }
+  showTime();
+}
+$('clear-loop').addEventListener('click', clearLoop);
+
 // Speed, as a fraction of performance tempo, shown as a tempo.
 function showSpeed() {
   const tune = current && library.byKey.get(current.tune);
