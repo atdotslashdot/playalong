@@ -290,7 +290,9 @@ $('sets').addEventListener('click', event => {
   const target = event.target;
   if (target.closest('.item-main')) {
     const item = itemAt(target);
-    if (editing) openItemMenu(item);
+    if (scrubbed) scrubbed = false;   // the end of a sideways drag, not a tap
+    else if (editing) openItemMenu(item);
+    else if (item === current) player.toggle();   // the playing tune: pause, or carry on
     else {
       playItem(item);
       if ($('find').value) {
@@ -522,6 +524,42 @@ $('sets').addEventListener('pointerdown', event => {
     applyDragOrder();
   };
   addEventListener('pointermove', onMove, {passive: false});
+  addEventListener('pointerup', onUp);
+  addEventListener('pointercancel', onUp);
+});
+
+// ---- Sliding sideways on the playing tune moves the time ----
+
+// Like dragging on the bar, but from wherever the time is: pressing doesn't
+// move it, only the distance slid does (the row's width is the bar's span).
+// Up and down still scrolls the list.
+let scrubbed = false;   // a slide just ended, so the click that follows isn't a tap
+$('sets').addEventListener('pointerdown', event => {
+  scrubbed = false;
+  const main = event.target.closest('.item-main');
+  if (!main || editing || event.button > 0 || !player.duration || itemAt(main) !== current) return;
+  const pointer = event.pointerId;
+  const startX = event.clientX, startTime = player.time, width = main.offsetWidth;
+  const {from, to} = view ?? {from: 0, to: player.duration};
+  let sliding = false;
+  const onMove = moveEvent => {
+    if (moveEvent.pointerId !== pointer) return;
+    const dx = moveEvent.clientX - startX;
+    if (!sliding) {
+      if (Math.abs(dx) < 8) return;
+      sliding = true;
+      try { main.setPointerCapture(pointer); } catch { /* the pointer has gone */ }
+    }
+    player.seek(Math.min(Math.max(startTime + dx / width * (to - from), 0), player.duration));
+  };
+  const onUp = upEvent => {
+    if (upEvent.pointerId !== pointer) return;
+    removeEventListener('pointermove', onMove);
+    removeEventListener('pointerup', onUp);
+    removeEventListener('pointercancel', onUp);
+    scrubbed = sliding && upEvent.type === 'pointerup';
+  };
+  addEventListener('pointermove', onMove);
   addEventListener('pointerup', onUp);
   addEventListener('pointercancel', onUp);
 });

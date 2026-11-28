@@ -40,6 +40,8 @@ button { min-height: 2.75rem; min-width: 2.75rem; }
 .item .meta, .pick .meta { color: var(--muted); font-size: .85rem; white-space: nowrap; }
 .item.playing { background: var(--accent-soft); }
 .item.playing .title { font-weight: 700; }
+/* Slide sideways on the playing tune to move the time; up and down still scrolls. */
+.item.playing .item-main { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .item.missing .title { color: var(--muted); }
 .item .more { border: 0; background: none; font-size: 1.25rem; }
 .handle { display: flex; align-items: center; justify-content: center; min-width: 3rem; color: var(--muted); font-size: 1.4rem;
