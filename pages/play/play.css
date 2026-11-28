@@ -19,6 +19,8 @@ main { padding-bottom: calc(var(--player-height, 12rem) + 1rem); }
    the way, so the results can be seen. */
 body.finding #player { display: none; }
 body.finding main { padding-bottom: 50vh; }
+/* Editing the list: the player is paused and out of the way. */
+body.editing #player { display: none; }
 #find { flex: 1; min-height: 2.75rem; }
 #find-count { color: var(--muted); font-size: .9rem; white-space: nowrap; }
 .empty, .hint { color: var(--muted); }

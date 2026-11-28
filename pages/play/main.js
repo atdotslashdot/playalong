@@ -344,7 +344,11 @@ function locate(item) {
   return null;
 }
 
-$('edit').addEventListener('click', () => { editing = !editing; render(); });
+$('edit').addEventListener('click', () => {
+  editing = !editing;
+  if (editing) player.pause();   // the player is hidden while editing
+  render();
+});
 $('cog').addEventListener('click', () => $('play-options').showModal());
 
 // ---- The whole list (edit mode) ----
@@ -1182,7 +1186,7 @@ function note(text) {
 
 // Space bar plays and pauses (except while typing).
 document.addEventListener('keydown', event => {
-  if (event.key !== ' ' || event.target.closest('input, select, textarea, button, [contenteditable], dialog')) return;
+  if (editing || event.key !== ' ' || event.target.closest('input, select, textarea, button, [contenteditable], dialog')) return;
   event.preventDefault();
   $('play').click();
 });
