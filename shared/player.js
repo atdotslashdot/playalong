@@ -34,6 +34,7 @@ export class Player extends EventTarget {
     });
     audio.addEventListener('play', () => this.watch());
     audio.addEventListener('playing', () => this.tick());
+    audio.addEventListener('timeupdate', () => this.keepToLoop());
     audio.addEventListener('pause', () => { this.silence(); this.emit('time'); });
     audio.addEventListener('seeking', () => this.silence());
     audio.addEventListener('ratechange', () => this.silence());
@@ -243,16 +244,26 @@ export class Player extends EventTarget {
     }
   }
 
-  // While playing: keep to the loop and tell the page where we are.
+  // While playing: back to A at (or past) B, or if it's before A.
+  keepToLoop() {
+    if (this.audio.paused || !this.loop.on) return;
+    if (this.time >= this.loop.end) this.goRound();
+    else if (this.time < this.loop.start - 0.25) this.audio.currentTime = this.loop.start;
+  }
+
+  // While playing: keep to the loop and tell the page where we are, each
+  // frame. The next frame is asked for first, so a slip on the page can't
+  // stop it. Browsers stop frames when the page is hidden or the screen is
+  // off, so 'timeupdate' (which goes on) keeps to the loop too.
   watch() {
+    cancelAnimationFrame(this.frame);
     const frame = () => {
       if (this.audio.paused) return;
-      if (this.loop.on && this.time >= this.loop.end) return this.goRound();
-      if (this.loop.on && this.time < this.loop.start - 0.25) this.audio.currentTime = this.loop.start;
+      this.frame = requestAnimationFrame(frame);
+      this.keepToLoop();
       this.emit('time');
-      requestAnimationFrame(frame);
     };
-    requestAnimationFrame(frame);
+    this.frame = requestAnimationFrame(frame);
   }
 }
 
