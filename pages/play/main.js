@@ -876,8 +876,15 @@ $('set-b').addEventListener('click', () => {
 // The loop's note ("bars 9–16"): saved with the loop; greyed while the loop is off.
 $('label').addEventListener('change', () => storeInItem());
 
+// With no A and B yet, Loop loops the whole tune: A where its music starts,
+// B at the end (both can then be moved). It plays on from where it is.
 $('loop').addEventListener('click', () => {
-  if (!loopSet) return message('Set the loop first: press A where it starts and B where it ends.');
+  if (!current || !player.duration) return;
+  if (!loopSet) {
+    player.setLoop({start: library.byKey.get(current.tune)?.start || 0, end: player.duration, on: true});
+    loopSet = true;
+    return rememberLoop();
+  }
   player.setLoop({on: !player.loop.on});
   storeInItem();
 });
