@@ -46,6 +46,19 @@
     <ul id="tunes"></ul>
   </main>
 
+  <dialog id="add-to">
+    <form method="dialog" id="add-form">
+      <h2 id="add-title">Add to a list</h2>
+      <label>Add to <select name="target"></select></label>
+      <label id="add-new-name">Name of the new list <input name="newname" placeholder="Practice" maxlength="80"></label>
+      <p class="help">It goes at the end of the list. Loops and speed are set on the Play page.</p>
+      <div class="row end">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="ok" class="primary">Add</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="editor">
     <form method="dialog" id="tune-form">
       <h2 id="editor-title">Tune</h2>

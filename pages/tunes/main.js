@@ -6,7 +6,10 @@
 // (shared/library.js keeps the changes until the server's file has them).
 
 import {rememberSettings} from '../../settings.js';
-import {loadLibraries, loadLibrary, editTune, addTune, forgetEdits, libraryFileText, libraryFolder, recordingURL, byTitle, tuneMatches} from '../../shared/library.js';
+import {loadLibraries, loadLibrary, loadAll, editTune, addTune, forgetEdits, libraryFileText, libraryFolder, recordingURL, byTitle, tuneMatches, tuneName} from '../../shared/library.js';
+import {allLists, getList, saveList, createList} from '../../shared/lists.js';
+import {withEdits, loadSiteLists} from '../../shared/list-tools.js';
+import {load, save} from '../../shared/storage.js';
 import {download} from '../../shared/files.js';
 import {Player} from '../../shared/player.js';
 import {toSeconds, tenths, beatsPerBar, pickupBeats} from '../../shared/time.js';
@@ -60,7 +63,12 @@ function render() {
     const title = tuneTitle(tune);
     const badge = tune.added ? 'new' : tune.changed ? 'changed' : '';
     button.append(title, badge ? el('span', 'badge', badge) : el('span'), el('span', 'meta', details(tune)));
-    li.append(button);
+    const more = el('button', 'more', '⋯');
+    more.type = 'button';
+    more.dataset.key = tune.key;
+    more.setAttribute('aria-label', `Add ${tune.title} to a list`);
+    more.title = 'Add to a list';
+    li.append(button, more);
     return li;
   }));
   if (!tunes.length) $('tunes').replaceChildren(el('li', 'note', 'No tunes match.'));
@@ -74,6 +82,8 @@ function render() {
 
 $('search').addEventListener('input', render);
 $('tunes').addEventListener('click', event => {
+  const more = event.target.closest('.more')?.dataset.key;
+  if (more) return openAddTo(library.byKey.get(more));
   const key = event.target.closest('.tune')?.dataset.key;
   if (key) openEditor(library.byKey.get(key));
 });
@@ -89,6 +99,49 @@ $('forget').addEventListener('click', async () => {
   library = await forgetEdits(library);
   render();
   message('Changes forgotten.');
+});
+
+// ---- Adding a tune to a list (the ⋯ on each tune) ----
+
+// Like the Play page's "+ Practice": one of your lists or the site's, or a
+// new one; the tune goes at the end of its last set, as the whole tune (its
+// loop and speed are set while playing it). The list chosen is offered first
+// next time, here and there.
+const addForm = $('add-form');
+const LAST_LIST = 'practice-target';   // the Play page's "+ Practice" uses it too
+let adding = null;   // the tune being added
+let siteLists = null;   // loaded the first time (they need every library's tunes)
+
+async function openAddTo(tune) {
+  adding = tune;
+  siteLists ??= await loadAll().then(all => loadSiteLists(all.tunes)).catch(() => []);
+  const lists = [...allLists(), ...siteLists.map(withEdits)];
+  const f = addForm.elements;
+  $('add-title').textContent = `Add ${tuneName(tune)} to a list`;
+  f.target.replaceChildren(...lists.map(l => new Option(l.name, l.id)), new Option('New list…', 'new'));
+  const last = load(LAST_LIST, null);
+  f.target.value = lists.some(l => l.id === last) ? last : (lists[0]?.id ?? 'new');
+  f.newname.value = '';
+  showNewName();
+  $('add-to').showModal();
+}
+
+const showNewName = () => { $('add-new-name').hidden = addForm.elements.target.value !== 'new'; };
+addForm.elements.target.addEventListener('change', showNewName);
+
+addForm.addEventListener('submit', event => {
+  if (event.submitter?.value !== 'ok') return;
+  const f = addForm.elements;
+  const target = f.target.value === 'new'
+    ? createList({name: f.newname.value.trim() || 'Practice', sets: 1})
+    : f.target.value.startsWith('site:') ? withEdits(siteLists.find(l => l.id === f.target.value)) : getList(f.target.value);
+  save(LAST_LIST, target.id);
+  const already = target.sets.some(set => set.items.some(item => item.tune === adding.key));
+  target.sets[target.sets.length - 1].items.push({tune: adding.key});
+  saveList(target, `add ${tuneName(adding)}`);
+  const open = el('a', '', 'Open it');
+  open.href = `../play/?list=${encodeURIComponent(target.id)}`;
+  $('message').replaceChildren(`Added ${tuneName(adding)} to ${target.name}${already ? ' (it was in there already, so now it’s in twice)' : ''}. `, open);
 });
 
 // ---- The editor ----

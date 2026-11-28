@@ -20,8 +20,11 @@ button { min-height: 2.75rem; }
 #edits-count { font-weight: 600; }
 
 #tunes { list-style: none; margin: 0; padding: 0; }
-.tune { display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; width: 100%; min-height: 3.25rem; padding: .45rem .5rem;
-  text-align: left; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; }
+#tunes li { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); }
+.tune { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; min-height: 3.25rem; padding: .45rem .5rem;
+  text-align: left; border: 0; border-radius: 0; background: none; }
+/* ⋯: add the tune to a list. */
+#tunes .more { min-width: 2.75rem; border: 0; border-radius: 0; background: none; font-size: 1.25rem; }
 .tune .title { font-weight: 500; }
 .tune .meta { grid-column: 1 / -1; color: var(--muted); font-size: .85rem; }
 .tune.missing .title { color: var(--muted); }
@@ -31,7 +34,9 @@ dialog { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); 
   background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog h2 { margin: 0 0 .75rem; font-size: 1.15rem; }
-#tune-form { display: block; margin: 0; }
+#tune-form, #add-form { display: block; margin: 0; }
+#add-form label { display: flex; flex-direction: column; gap: .25rem; margin-bottom: .6rem; }
+#add-form select, #add-form input { min-height: 2.75rem; }
 #tune-form label { display: flex; flex-direction: column; gap: .25rem; margin-bottom: .6rem; }
 #tune-form input { min-height: 2.75rem; }
 #tune-form label.inline { flex-direction: row; align-items: center; gap: .5rem; }
