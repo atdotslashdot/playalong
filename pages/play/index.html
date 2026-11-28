@@ -24,7 +24,14 @@
       <button id="edit" type="button" aria-pressed="false">Edit</button>
       <button id="undo" type="button" hidden>Undo</button>
     </div>
-    <!-- Edit mode: the whole list (the same as on the Lists page). -->
+    <div class="find-row">
+      <input id="find" type="search" placeholder="Search this list (title or number)" aria-label="Search this list by title or catalog number" autocomplete="off">
+      <span id="find-count" aria-live="polite"></span>
+    </div>
+    </div>
+    <p id="message" aria-live="polite"></p>
+    <!-- Edit mode: the whole list (the same as on the Lists page). Not in the
+         top bar: on a phone that and the player would fill the screen. -->
     <div id="list-tools" hidden>
       <div class="tool-fields">
         <label>Name <input id="tool-name" maxlength="80"></label>
@@ -40,12 +47,6 @@
         <button type="button" data-tool="restore" hidden>Restore from site</button>
       </div>
     </div>
-    <div class="find-row">
-      <input id="find" type="search" placeholder="Search this list (title or number)" aria-label="Search this list by title or catalog number" autocomplete="off">
-      <span id="find-count" aria-live="polite"></span>
-    </div>
-    </div>
-    <p id="message" aria-live="polite"></p>
     <div id="sets"></div>
     <p id="add-set-row" hidden><button id="add-set" type="button">+ Add a set</button></p>
   </main>
