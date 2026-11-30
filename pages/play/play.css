@@ -82,7 +82,7 @@ body.dragging-item { user-select: none; -webkit-user-select: none; touch-action:
 #label { flex: 1 1 6rem; min-width: 0; max-width: 14rem; min-height: 2.5rem; }
 #label.off { color: var(--muted); opacity: .6; }   /* the loop is off: the note is kept but not in use */
 #loop[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
-.speed { display: inline-flex; gap: .25rem; margin-left: auto; }
+.speed { display: inline-flex; gap: .25rem; margin-left: .75rem; }
 .speed button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }   /* hold to repeat */
 #speed { min-width: 6.5rem; font-variant-numeric: tabular-nums; }
 
@@ -127,6 +127,24 @@ dialog form { display: block; margin: 0; }
   background: var(--accent); color: var(--surface); }
 .mark.dragging .mark-label { font-size: .85rem; }
 .fine button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* On a phone the player stays small, so the list can be seen above it. */
+@media (max-width: 30rem) {
+  #player { padding-top: .3rem; padding-bottom: calc(.3rem + env(safe-area-inset-bottom)); }
+  #bar { height: 1.6rem; margin-top: 1rem; }
+  .controls { gap: .3rem; }
+  .controls button { min-width: 2.4rem; min-height: 2.5rem; padding: 0 .35rem; font-size: 1.1rem; }
+  .controls .big { min-width: 3rem; font-size: 1.3rem; }
+  .transport { margin-top: .2rem; }
+  .controls.small { margin-top: .3rem; gap: .3rem; }
+  .controls.small button { min-height: 2.4rem; font-size: .95rem; }
+  .speed { gap: .2rem; margin-left: .4rem; }
+  .speed button { min-width: 2.2rem; }
+  #speed { min-width: 0; padding: 0 .4rem; font-size: .9rem; white-space: nowrap; }
+  #label { flex: 1 1 8rem; max-width: none; }
+  #player-note:empty { display: none; }
+  #fine:not(.zoomed) { display: none; }   /* placing A and B exactly is for zoomed in */
+}
 
 /* Edit mode: the whole list. */
 #list-tools { margin: .25rem 0 .75rem; padding: .6rem .75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }

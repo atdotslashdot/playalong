@@ -789,6 +789,7 @@ function showTime() {
   $('scale-to').textContent = view ? precise(to) : clock(to);
   $('scale-what').textContent = view ? 'Zoomed in on the loop' : '';
   $('fine').hidden = !show;
+  $('fine').classList.toggle('zoomed', !!view);   // on a phone it shows only zoomed in
   for (const [input, value] of [[$('a-time'), start], [$('b-time'), end]]) {
     if (document.activeElement !== input) input.value = precise(value);
   }
