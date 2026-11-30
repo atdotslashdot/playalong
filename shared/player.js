@@ -233,21 +233,27 @@ export class Player extends EventTarget {
   }
 
   // At the end of the loop: back to A, with a count-in if it's wanted every time.
+  // If the recording itself ended (B at its very end), it plays again only once
+  // it is back at A: playing while it is still getting there can lose the
+  // first notes.
   goRound() {
     if (this.countIn()?.everyLoop) {
       this.audio.pause();
       this.seek(this.loop.start);
       this.countThenPlay();
+    } else if (this.audio.ended || this.audio.paused) {
+      this.audio.addEventListener('seeked', () => this.audio.play().catch(() => {}), {once: true});
+      this.audio.currentTime = this.loop.start;
     } else {
       this.audio.currentTime = this.loop.start;
-      this.audio.play().catch(() => {});
     }
   }
 
-  // While playing: back to A at (or past) B, or if it's before A.
+  // While playing: back to A at (or past) B, or if it's before A. A loop to the
+  // end of the recording goes round just before it, so the recording never stops.
   keepToLoop() {
     if (this.audio.paused || !this.loop.on) return;
-    if (this.time >= this.loop.end) this.goRound();
+    if (this.time >= Math.min(this.loop.end, this.duration - 0.1)) this.goRound();
     else if (this.time < this.loop.start - 0.25) this.audio.currentTime = this.loop.start;
   }
 
