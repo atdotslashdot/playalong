@@ -80,11 +80,11 @@ lists/<name>.json           one of those lists (a file from Export)
    | `id`         | optional: a fixed name for the tune. A tune's key is the library's name, `/`, then its `id`, else `file`, else `title`, so give one if you'll rename files. |
 
 3. **The site's lists** (optional) are list files in `lists/`, the files Export
-   makes, named in **`lists.json`** in the order they're shown. `title` is
-   optional, and shown in place of the list's own name:
+   makes, named in **`lists.json`** in the order they're shown, each under the
+   name inside its file:
 
    ```json
-   {"lists": [{"name": "summer-gig", "title": "Summer gig"}]}
+   {"lists": [{"name": "summer-gig"}]}
    ```
 
    To add a list someone sends you, put their file in `lists/` and add its line.

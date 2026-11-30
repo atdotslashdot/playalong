@@ -45,9 +45,9 @@ const listsPage = new URL('../pages/lists/', import.meta.url);
 const site = new URL('../', import.meta.url);
 
 // The site's lists: lists.json names them in the order shown,
-//   {"lists": [{"name": "summer-gig-2026", "title": "Summer gig (2026)"}, ...]}
-// and each is a list file (as Export makes) in lists/<name>.json; title, if
-// given, is shown in place of the list's own name. Each gets id "site:<name>"
+//   {"lists": [{"name": "summer-gig-2026"}, ...]}
+// and each is a list file (as Export makes) in lists/<name>.json, shown under
+// the name inside it. Each gets id "site:<name>"
 // and siteList: true. They can be edited: the edits stay in this browser
 // (withEdits, restoreList) until the list is exported and its file replaced
 // on the site. tunes: every library's tunes. Lists that couldn't be
@@ -62,11 +62,11 @@ export async function loadSiteLists(tunes) {
   const results = await Promise.allSettled(index.map(({name}) => loadJSON(new URL(`lists/${name}.json`, site))));
   const lists = [], failed = [];
   results.forEach((result, i) => {
-    const {name, title} = index[i];
+    const {name} = index[i];
     try {
       if (result.status === 'rejected') throw result.reason;
       const {list} = readList(result.value, tunes);
-      lists.push({...list, name: title || list.name, id: `site:${name}`, siteList: true});
+      lists.push({...list, id: `site:${name}`, siteList: true});
     } catch {
       failed.push(`lists/${name}.json`);
     }
@@ -94,7 +94,7 @@ export async function exportList(list) {
   download(file, listFileText({...list, name}, key => byKey.get(key)?.title));
   if (list.siteList) return `Downloaded ${file}. To put your changes on the site, replace lists/${file} there with it; then use Restore from site here.`;
   return `Downloaded ${file}. To add it on another device use Import there; to put it on the site, copy it to lists/ and add `
-    + `{"name": "${file.slice(0, -5)}", "title": ${JSON.stringify(name)}} to lists.json (if it isn't there already).`;
+    + `{"name": "${file.slice(0, -5)}"} to lists.json (if it isn't there already).`;
 }
 
 // A plain text file of the list, to print or paste into a message.
