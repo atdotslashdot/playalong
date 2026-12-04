@@ -26,12 +26,18 @@ export class Player extends EventTarget {
     this.loop = {on: false, start: 0, end: 0};
     this.timer = null;
 
+    // A new recording is ready only once it has gone to its start point (even
+    // 0): on phones, playing one that has just loaded, without that jump,
+    // can lose its first second or two (Restart, which jumps first, doesn't).
     audio.addEventListener('loadedmetadata', () => {
       if (!(this.loop.end > this.loop.start) || this.loop.end > audio.duration) this.loop.end = audio.duration;
-      if (this.seekOnLoad != null) audio.currentTime = this.seekOnLoad;
+      const token = this.loadToken;
+      audio.addEventListener('seeked', () => this.loaded(token), {once: true});
+      audio.currentTime = this.seekOnLoad ?? 0;
       this.seekOnLoad = null;
       this.emit('time');
     });
+    audio.addEventListener('error', () => this.loaded(this.loadToken));
     audio.addEventListener('play', () => this.watch());
     audio.addEventListener('playing', () => this.tick());
     audio.addEventListener('timeupdate', () => this.keepToLoop());
@@ -58,7 +64,7 @@ export class Player extends EventTarget {
     this.stopCount();
     this.item = item;
     this.loop = item.loop ? {...item.loop} : {on: false, start: item.start || 0, end: 0};
-    this.seekOnLoad = item.start || null;
+    this.seekOnLoad = item.start || 0;
     this.setRate(item.rate || 1);
     this.wantPlay = false;
     const token = this.loadToken = (this.loadToken || 0) + 1;
@@ -66,13 +72,17 @@ export class Player extends EventTarget {
     this.audio.removeAttribute('src');   // stop the last one while this one loads
     this.audio.load();
     this.emit('time');
-    this.ready = exactSource(item.src).catch(() => item.src).then(src => {
-      if (token !== this.loadToken) return;   // another item was loaded since
-      this.loading = false;
-      this.audio.src = src;
-      if (this.wantPlay) this.audio.play().catch(() => {});
-      this.emit('time');
+    exactSource(item.src).catch(() => item.src).then(src => {
+      if (token === this.loadToken) this.audio.src = src;   // unless another item was loaded since
     });
+  }
+
+  // The recording is loaded and at its start point (or failed to load): play if asked to meanwhile.
+  loaded(token) {
+    if (token !== this.loadToken || !this.loading) return;
+    this.loading = false;
+    if (this.wantPlay) this.audio.play().catch(() => {});
+    this.emit('time');
   }
 
   // From the start point (the start of the music, or of the loop) it counts
